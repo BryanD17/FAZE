@@ -3,9 +3,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { registerRequestSchema, type RegisterResponse } from '@faze/shared';
 import { Field, fieldErrors, inputClass, primaryButtonClass } from '../components/Field.tsx';
 import { api, ApiError, messageOf } from '../lib/api.ts';
+import { useAuth } from '../lib/auth.tsx';
 
 export function Register() {
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [values, setValues] = useState({ email: '', password: '', displayName: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -30,10 +32,14 @@ export function Register() {
         method: 'POST',
         body: parsed.data,
       });
-      const notice = res.verificationRequired
-        ? 'Account created. Open the link in your verification email, then log in.'
-        : 'Account created. You can log in now.';
-      navigate('/login', { state: { notice } });
+      if (res.verificationRequired) {
+        const notice = 'Account created. Open the link in your verification email, then log in.';
+        navigate('/login', { state: { notice } });
+        return;
+      }
+      // No email step: sign straight in and start on the profile, where matching begins.
+      await login(parsed.data.email, parsed.data.password);
+      navigate('/profile');
     } catch (err) {
       if (err instanceof ApiError && err.field) setErrors({ [err.field]: err.message });
       else setFormError(messageOf(err));
