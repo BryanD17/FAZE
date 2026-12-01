@@ -8,7 +8,7 @@ and pull requests). This page only lists _your_ work.
 
 ## Phase 2: what to do now (due Mon 7 Dec)
 
-> **Dates moved forward:** the final presentation is on **Tue 1 Dec**. See
+> **Dates:** hand-in on **Mon 7 Dec**, final presentation on **Tue 8 Dec**. See
 > the key dates in [`../PHASE2.md`](../PHASE2.md).
 
 The full plan is in [`../PHASE2.md`](../PHASE2.md). Each issue has the
@@ -24,7 +24,7 @@ step-by-step details. Your part, in order:
    100 and 200 people joining at once, with a table and a chart.
 5. ✅ **Demo environment guide** (#32, about 3 hours, before Fri 4 Dec).
 
-Feature freeze is **Tue 1 Dec**: after that, only bug fixes. Bryan reviews and
+Feature freeze was **Sat 28 Nov**: after that, only bug fixes. Bryan reviews and
 merges your PRs.
 
 ---
