@@ -440,8 +440,8 @@ npm run dev               # website at http://localhost:5173
 
 Every demo login is `<first name>@demo.faze` with the password `DemoPass123`.
 The main demo user is `maya@demo.faze`. `docs/deployment.md` has the full guide.
-A hosted copy is set up at `https://faze-alpha.vercel.app` (see
-`docs/hosting.md`); the free server can take a minute to wake up.
+A live copy runs at `https://faze-alpha.vercel.app` (see `docs/hosting.md`);
+the free server can take a minute to wake up.
 
 ## 11.2 Using FAZE
 
