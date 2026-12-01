@@ -155,8 +155,9 @@ web viewer for the database) is at <http://localhost:8080> if you used Docker
 | 16 – 19 Oct     | **Phase 1 due 19 Oct, 11:59 pm** (discussion post 50 pts + submission link 100 pts). Bryan submits; everyone adds one paragraph about their part. |
 | 20 Oct – 22 Nov | Hosting set up on Vercel, Render and Aiven.                                                                                                       |
 | 23 – 28 Nov     | Phase 2 features built and merged (**feature freeze Sat 28 Nov**), experiments, new screenshots.                                                  |
-| 29 – 30 Nov     | Final deck shared, live site tested, one rehearsal.                                                                                               |
-| 1 Dec           | **Final presentation.**                                                                                                                           |
+| 29 Nov – 6 Dec  | Final deck and document, live site tested, demo video, one rehearsal.                                                                             |
+| 7 Dec           | **Phase 2 hand-in.**                                                                                                                              |
+| 8 Dec           | **Final presentation.**                                                                                                                           |
 | 2 – 6 Dec       | Final document and demo video.                                                                                                                    |
 | 7 Dec           | **Phase 2 due, 11:59 pm.**                                                                                                                        |
 
@@ -165,7 +166,7 @@ web viewer for the database) is at <http://localhost:8080> if you used Docker
 - **One task = one branch = one pull request.** Never push straight to `main`.
 - **Bryan reviews and merges.** nickayvy may merge his own pull requests once
   both checks are green; everyone else waits for Bryan.
-- **Feature freeze on Sat 28 Nov** (the final presentation is on Tue 1 Dec).
+- **Feature freeze on Sat 28 Nov** (the final presentation is on Tue 8 Dec).
   After that, only bug fixes go into `main`.
 - **Show real output** (test results, a JSON reply, a screenshot) in your pull
   request. "It works" is not enough.
