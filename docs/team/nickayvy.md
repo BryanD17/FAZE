@@ -21,9 +21,7 @@ screenshot) in the PR so the rest of us can see what changed.
 The full plan is in [`../PHASE2.md`](../PHASE2.md). Each issue has the
 step-by-step details. Your part, in order:
 
-1. **Finish the live site** (#43, about 2 hours, **by Fri 4 Dec**): test
-   the whole flow on Vercel, make sure the demo data is on Aiven, and add the
-   link to the README. This is the one task left, and the live demo depends on it.
+1. ✅ **Live site** (#43): working at <https://faze-alpha.vercel.app>.
 2. ✅ **Match card score breakdown, loading, empty and error states, phone layout** (#52, PR #62).
 3. ✅ **Visual weekly availability grid** (#53, PR #63).
 4. ✅ **The FAZE look**: navy and violet, Space Grotesk and DM Sans, logo (#54,

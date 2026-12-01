@@ -3,6 +3,9 @@
 **CS 514: Database Theory and Implementation — Fall 2026**
 Bryan Djenabia · Alvin Hoang · nickayvy
 
+**Try it live: <https://faze-alpha.vercel.app>** (log in as `maya@demo.faze` /
+`DemoPass123`). The free server can take a minute to wake up.
+
 ---
 
 ## What FAZE is
@@ -54,7 +57,7 @@ with owners and dates, is in **[`docs/PHASE2.md`](docs/PHASE2.md)**.
 | Phase 1 hand-in: report, product PDF, deck, website                          | ✅ Handed in                |
 | **Phase 2:** sessions and ratings, group editing, stats page                 | ⬜ Alvin (#48, #49, #51)    |
 | **Phase 2:** availability grid, score breakdown, polish, new look            | ⬜ nickayvy (#52–#54)       |
-| **Phase 2:** key tests, security page, live-site check                       | ⬜ nickayvy (#19, #43)      |
+| **Phase 2:** key tests, security page, live site                             | ✅ nickayvy (#19, #43)      |
 | **Phase 2:** baselines, scaling and concurrency experiments with charts      | ⬜ Bryan (#55), Alvin (#50) |
 | **Phase 2:** literature review, error analysis, final document and deck      | ⬜ Bryan (#56, #57)         |
 

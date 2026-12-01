@@ -16,7 +16,7 @@ The final presentation is on **Tue 8 Dec**, the day after the hand-in.
 | ------------- | ------------------------------------------------------------------------------ |
 | Sat 28 Nov    | ✅ Every feature PR merged (**feature freeze**). Screenshots retaken.          |
 | Sun 29 Nov    | ✅ Final deck and draft of the final document ready.                           |
-| Fri 4 Dec     | Live site tested end to end (#43). Everyone checks their part of the document. |
+| Fri 4 Dec     | ✅ Live site working (#43). Everyone checks their part of the document.        |
 | Sun 6 Dec     | Backup demo video recorded. Website updated.                                   |
 | **Mon 7 Dec** | **Hand-in:** final document, deck, demo video, website link, peer evaluations. |
 | Mon 7 Dec     | Rehearse the presentation once, with the live demo and the backup video.       |
