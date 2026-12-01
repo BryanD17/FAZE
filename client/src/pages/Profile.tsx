@@ -259,7 +259,7 @@ export function Profile() {
           {errors.tagIds && <p className="text-sm text-danger">{errors.tagIds}</p>}
         </fieldset>
 
-        <fieldset className="flex flex-col gap-3">
+        <fieldset className="flex min-w-0 flex-col gap-3">
           <legend className="mb-1.5 text-sm font-medium">Weekly availability</legend>
           <Field label="Timezone" htmlFor="timezone" error={errors.timezone}>
             <select
