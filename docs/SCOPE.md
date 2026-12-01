@@ -99,6 +99,6 @@ JavaScript only passes the user id in and returns the rows.
 | 9 – 15 Oct  | nickayvy builds the main screens and the demo data script. Alvin builds the messages API. Bryan writes the ER diagram and normalisation text. |
 | 16 – 19 Oct | Bryan assembles and submits **Phase 1** (due **19 Oct, 11:59 pm**). Everyone adds one paragraph about their part.                             |
 | 23 – 28 Nov | Phase 2 features merged (**feature freeze Sat 28 Nov**). See [`PHASE2.md`](PHASE2.md).                                                        |
-| 1 Dec       | **Final presentation.**                                                                                                                       |
+| 8 Dec       | **Final presentation.**                                                                                                                       |
 | 2 – 6 Dec   | Final document and demo video.                                                                                                                |
 | 7 Dec       | **Phase 2 due, 11:59 pm.**                                                                                                                    |

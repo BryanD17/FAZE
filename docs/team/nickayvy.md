@@ -15,13 +15,13 @@ screenshot) in the PR so the rest of us can see what changed.
 
 ## Phase 2: what to do now (due Mon 7 Dec)
 
-> **Dates moved forward:** the final presentation is on **Tue 1 Dec**. See
+> **Dates:** hand-in on **Mon 7 Dec**, final presentation on **Tue 8 Dec**. See
 > the key dates in [`../PHASE2.md`](../PHASE2.md).
 
 The full plan is in [`../PHASE2.md`](../PHASE2.md). Each issue has the
 step-by-step details. Your part, in order:
 
-1. **Finish the live site** (#43, about 2 hours, **before Mon 30 Nov**): test
+1. **Finish the live site** (#43, about 2 hours, **by Fri 4 Dec**): test
    the whole flow on Vercel, make sure the demo data is on Aiven, and add the
    link to the README. This is the one task left, and the live demo depends on it.
 2. ✅ **Match card score breakdown, loading, empty and error states, phone layout** (#52, PR #62).
