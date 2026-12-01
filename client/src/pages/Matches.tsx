@@ -28,7 +28,11 @@ const PARTS = [
  * One bar split into the three parts of the score. Each part also has a text
  * label, so colour is never the only way to read it.
  */
-export function ScoreBreakdown({ match }: { match: MatchCard }) {
+export function ScoreBreakdown({
+  match,
+}: {
+  match: Pick<MatchCard, 'score' | 'sameGame' | 'sameRegion'>;
+}) {
   const parts = scoreParts(match);
   return (
     <div className="mt-1 flex flex-col gap-1.5">
