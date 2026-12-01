@@ -10,17 +10,17 @@ easy to demo. Anything not on this page needs Bryan's OK first.
 
 ## Key dates
 
-The final presentation moved forward to **Tue 1 Dec**, so everything the
-presentation needs is due before it.
+The final presentation is on **Tue 8 Dec**, the day after the hand-in.
 
-| Date          | What has to be true                                                                  |
-| ------------- | ------------------------------------------------------------------------------------ |
-| Sat 28 Nov    | Every feature PR merged (**feature freeze**). Screenshots retaken with the new look. |
-| Sun 29 Nov    | Final deck shared with the team. Live site tested end to end.                        |
-| Mon 30 Nov    | Rehearse the presentation once, with the live demo and the backup video.             |
-| **Tue 1 Dec** | **Final presentation.** After this, only bug fixes and writing.                      |
-| Fri 4 Dec     | Draft of the final document shared with the team.                                    |
-| **Mon 7 Dec** | **Hand-in:** final document, deck, demo video, website link, peer evaluations.       |
+| Date          | What has to be true                                                            |
+| ------------- | ------------------------------------------------------------------------------ |
+| Sat 28 Nov    | ✅ Every feature PR merged (**feature freeze**). Screenshots retaken.          |
+| Sun 29 Nov    | ✅ Final deck and draft of the final document ready.                           |
+| Fri 4 Dec     | Live site tested end to end (#43). Everyone checks their part of the document. |
+| Sun 6 Dec     | Backup demo video recorded. Website updated.                                   |
+| **Mon 7 Dec** | **Hand-in:** final document, deck, demo video, website link, peer evaluations. |
+| Mon 7 Dec     | Rehearse the presentation once, with the live demo and the backup video.       |
+| **Tue 8 Dec** | **Final presentation.**                                                        |
 
 ## Who does what
 
