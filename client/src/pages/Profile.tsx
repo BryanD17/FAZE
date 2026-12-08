@@ -131,6 +131,19 @@ export function Profile() {
     };
   }, [loadAttempt]);
 
+  // The sticky save bar can sit far from the field that failed, so bring the
+  // first error into view (and focus it when it is a control).
+  const errorCount = Object.keys(errors).length;
+  useEffect(() => {
+    if (errorCount === 0) return;
+    const target = document.querySelector<HTMLElement>(
+      'main [aria-invalid="true"], main [data-section-error]',
+    );
+    if (!target) return;
+    target.scrollIntoView({ block: 'center' });
+    if (target.matches('input, select, textarea')) target.focus({ preventScroll: true });
+  }, [errors, errorCount]);
+
   if (loadError) {
     return (
       <Shell>
@@ -153,7 +166,7 @@ export function Profile() {
 
   async function onSave(event: FormEvent) {
     event.preventDefault();
-    if (!form) return;
+    if (!form || saving) return;
     setErrors({});
     setFormError(null);
     setSaved(false);
@@ -195,7 +208,8 @@ export function Profile() {
         method: 'PUT',
         body: slots.data,
       });
-      const fresh = fromSlots(availability.local);
+      // Show the trimmed name that was stored, and the slots as the server saved them.
+      const fresh = { displayName: name.data, ...fromSlots(availability.local) };
       change(fresh);
       setBaseline(snapshot({ ...form, ...fresh }));
       setSaved(true);
@@ -389,9 +403,18 @@ export function Profile() {
           >
             <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
               {formError ? (
-                <p className="flex items-start gap-1.5 text-danger">
-                  <Icon name="alert" size={14} className="mt-0.5" />
+                <p role="alert" className="flex items-start gap-1.5 text-danger">
+                  <Icon name="alert" size={14} className="mt-0.5 shrink-0" />
                   <span>{formError}</span>
+                </p>
+              ) : errorCount > 0 ? (
+                <p role="alert" className="flex items-start gap-1.5 text-danger">
+                  <Icon name="alert" size={14} className="mt-0.5 shrink-0" />
+                  <span>
+                    {errorCount === 1
+                      ? 'One field needs attention. It is marked above.'
+                      : `${errorCount} fields need attention. They are marked above.`}
+                  </span>
                 </p>
               ) : null}
               <p role="status">
@@ -407,7 +430,7 @@ export function Profile() {
                   <span aria-hidden className="h-2 w-2 rounded-full bg-warn" />
                   Unsaved changes
                 </p>
-              ) : !saved && !formError ? (
+              ) : !saved && !formError && errorCount === 0 ? (
                 <p className="hidden text-content-muted sm:block">
                   Changes above are saved together.
                 </p>
@@ -466,8 +489,8 @@ function SectionCard({
           {!description ? <div className="h-3" /> : null}
           {children}
           {error ? (
-            <p className="mt-3 flex items-start gap-1.5 text-sm text-danger">
-              <Icon name="alert" size={14} className="mt-0.5" />
+            <p data-section-error className="mt-3 flex items-start gap-1.5 text-sm text-danger">
+              <Icon name="alert" size={14} className="mt-0.5 shrink-0" />
               <span>{error}</span>
             </p>
           ) : null}

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { registerRequestSchema, type RegisterResponse } from '@faze/shared';
 import { AuthLayout, FormAlert, PasswordInput } from '../components/auth/AuthLayout.tsx';
-import { fieldErrors } from '../components/Field.tsx';
+import { fieldErrors, focusField } from '../lib/form.ts';
 import { Button, Field, Input } from '../components/ui/index.ts';
 import { api, ApiError, messageOf } from '../lib/api.ts';
 import { useAuth } from '../lib/auth.tsx';
@@ -24,7 +24,9 @@ export function Register() {
     setFormError(null);
     const parsed = registerRequestSchema.safeParse(values);
     if (!parsed.success) {
-      setErrors(fieldErrors(parsed.error));
+      const found = fieldErrors(parsed.error);
+      setErrors(found);
+      focusField(Object.keys(found)[0] ?? 'email');
       return;
     }
     setErrors({});
@@ -43,8 +45,10 @@ export function Register() {
       await login(parsed.data.email, parsed.data.password);
       navigate('/profile');
     } catch (err) {
-      if (err instanceof ApiError && err.field) setErrors({ [err.field]: err.message });
-      else setFormError(messageOf(err));
+      if (err instanceof ApiError && err.field && err.field in values) {
+        setErrors({ [err.field]: err.message });
+        focusField(err.field);
+      } else setFormError(messageOf(err));
     } finally {
       setSubmitting(false);
     }

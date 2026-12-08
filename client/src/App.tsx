@@ -32,6 +32,29 @@ function ScrollToTop() {
   return null;
 }
 
+const BASE_TITLE = 'FAZE — find your group';
+const ROUTE_TITLES: Record<string, string> = {
+  '/login': 'Log in',
+  '/register': 'Create an account',
+  '/profile': 'Profile',
+  '/groups': 'Groups',
+  '/matches': 'Matches',
+  '/stats': 'Stats',
+};
+
+/** Keeps `document.title` in step with the route ("Matches · FAZE"). */
+function DocumentTitle() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+    let page = ROUTE_TITLES[path];
+    if (!page && /^\/groups\/[^/]+$/.test(path)) page = 'Group';
+    else if (!page && path !== '/') page = 'Page not found';
+    document.title = page ? `${page} · FAZE` : BASE_TITLE;
+  }, [pathname]);
+  return null;
+}
+
 /** Top bar, content, footer and (signed-in phones) the bottom tab bar. */
 function Layout({ children }: { children: ReactNode }) {
   const { state } = useAuth();
@@ -40,6 +63,7 @@ function Layout({ children }: { children: ReactNode }) {
     <>
       <SkipLink />
       <ScrollToTop />
+      <DocumentTitle />
       <TopBar />
       <div
         id="content"
@@ -61,7 +85,7 @@ function Layout({ children }: { children: ReactNode }) {
 export function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <Layout>
           <Routes>
             <Route path="/" element={<Home />} />
