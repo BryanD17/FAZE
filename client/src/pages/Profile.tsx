@@ -1,18 +1,26 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { availabilitySetSchema, displayNameSchema, type LocalAvailabilitySlot } from '@faze/shared';
-import {
-  Field,
-  inputClass,
-  primaryButtonClass,
-  secondaryButtonClass,
-} from '../components/Field.tsx';
 import { AvailabilityGrid } from '../components/AvailabilityGrid.tsx';
-import { GameSearch } from '../components/GameSearch.tsx';
-import { ErrorNotice, Loading } from '../components/LoadState.tsx';
+import { FavouriteGames, type FavouriteGame } from '../components/profile/FavouriteGames.tsx';
+import { ProfileStrength } from '../components/profile/ProfileStrength.tsx';
+import {
+  Button,
+  Card,
+  Chip,
+  cx,
+  ErrorNotice,
+  Field,
+  Icon,
+  Input,
+  PageHeader,
+  Select,
+  Skeleton,
+  type IconName,
+} from '../components/ui/index.ts';
 import { api, ApiError, messageOf } from '../lib/api.ts';
-import { cellsToSlots, slotsToCells, type Cells } from '../lib/availabilityGrid.ts';
+import { cellsToSlots, countHours, slotsToCells, type Cells } from '../lib/availabilityGrid.ts';
 import { toggle } from '../lib/list.ts';
-import type { Game, Lookups } from '../lib/types.ts';
+import type { Lookups } from '../lib/types.ts';
 
 type Me = {
   displayName: string;
@@ -42,15 +50,38 @@ function fromSlots(slots: LocalAvailabilitySlot[]) {
   const { cells, rounded } = slotsToCells(slots);
   return { slots, cells, rounded, gridChanged: false };
 }
+
+/** What "unsaved changes" compares: the editable values only, order-insensitive for sets. */
+function snapshot(f: Form) {
+  return JSON.stringify([
+    f.displayName,
+    f.regionId,
+    f.timezone,
+    [...f.platformIds].sort((a, b) => a - b),
+    [...f.tagIds].sort((a, b) => a - b),
+    f.cells,
+  ]);
+}
+
 const TIMEZONES = Intl.supportedValuesOf('timeZone');
 const BROWSER_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const MAX_TAGS = 5;
 const FIELDS = ['displayName', 'regionId', 'timezone', 'platformIds', 'tagIds', 'availability'];
 
+/** Section anchors (profile strength links to them). */
+const SECTION = {
+  identity: 'profile-identity',
+  platforms: 'profile-platforms',
+  playStyle: 'profile-play-style',
+  availability: 'profile-availability',
+  games: 'profile-games',
+} as const;
+
 export function Profile() {
   const [lookups, setLookups] = useState<Lookups | null>(null);
   const [form, setForm] = useState<Form | null>(null);
-  const [games, setGames] = useState<Game[]>([]);
+  const [baseline, setBaseline] = useState<string | null>(null);
+  const [games, setGames] = useState<FavouriteGame[]>([]);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
@@ -60,6 +91,7 @@ export function Profile() {
   const [saving, setSaving] = useState(false);
 
   const [gameError, setGameError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<number[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -67,14 +99,14 @@ export function Profile() {
     Promise.all([
       api<Lookups>('/lookups'),
       api<Me>('/profile/me'),
-      api<Game[]>('/profile/me/games'),
+      api<FavouriteGame[]>('/profile/me/games'),
       api<Availability>('/profile/me/availability'),
     ])
       .then(([lookupData, me, myGames, availability]) => {
         if (cancelled) return;
         setLookups(lookupData);
         setGames(myGames);
-        setForm({
+        const loaded: Form = {
           displayName: me.displayName,
           regionId: me.regionId === null ? '' : String(me.regionId),
           // New profiles start on UTC; suggest the browser's zone until they save times.
@@ -87,7 +119,9 @@ export function Profile() {
             .map((p) => p.id),
           tagIds: lookupData.tags.filter((t) => me.tags.includes(t.slug)).map((t) => t.id),
           ...fromSlots(availability.local),
-        });
+        };
+        setForm(loaded);
+        setBaseline(snapshot(loaded));
       })
       .catch((err: unknown) => {
         if (!cancelled) setLoadError(err);
@@ -107,7 +141,7 @@ export function Profile() {
   if (!lookups || !form) {
     return (
       <Shell>
-        <Loading label="Loading your profile…" />
+        <ProfileSkeleton />
       </Shell>
     );
   }
@@ -161,7 +195,9 @@ export function Profile() {
         method: 'PUT',
         body: slots.data,
       });
-      change(fromSlots(availability.local));
+      const fresh = fromSlots(availability.local);
+      change(fresh);
+      setBaseline(snapshot({ ...form, ...fresh }));
       setSaved(true);
     } catch (err) {
       if (err instanceof ApiError && err.field && FIELDS.includes(err.field)) {
@@ -177,7 +213,9 @@ export function Profile() {
   async function addGame(gameId: number) {
     setGameError(null);
     try {
-      setGames(await api<Game[]>('/profile/me/games', { method: 'POST', body: { gameId } }));
+      setGames(
+        await api<FavouriteGame[]>('/profile/me/games', { method: 'POST', body: { gameId } }),
+      );
     } catch (err) {
       setGameError(messageOf(err));
     }
@@ -185,166 +223,313 @@ export function Profile() {
 
   async function removeGame(gameId: number) {
     setGameError(null);
+    setRemoving((ids) => [...ids, gameId]);
     try {
       await api(`/profile/me/games/${gameId}`, { method: 'DELETE' });
       setGames((list) => list.filter((g) => g.id !== gameId));
     } catch (err) {
       setGameError(messageOf(err));
+    } finally {
+      setRemoving((ids) => ids.filter((id) => id !== gameId));
     }
   }
 
+  const dirty = baseline !== null && snapshot(form) !== baseline;
+  const hours = countHours(form.cells);
+  const steps = [
+    { label: 'Set your region', done: form.regionId !== '', target: SECTION.identity },
+    { label: 'Add a favourite game', done: games.length > 0, target: SECTION.games },
+    { label: 'Pick a platform', done: form.platformIds.length > 0, target: SECTION.platforms },
+    { label: 'Mark your free time', done: hours > 0, target: SECTION.availability },
+  ];
+
   return (
     <Shell>
-      <form onSubmit={onSave} noValidate className="flex flex-col gap-6">
-        <Field label="Display name" htmlFor="displayName" error={errors.displayName}>
-          <input
-            id="displayName"
-            className={inputClass}
-            value={form.displayName}
-            onChange={(e) => change({ displayName: e.target.value })}
-          />
-        </Field>
-
-        <Field label="Region" htmlFor="region" error={errors.regionId}>
-          <select
-            id="region"
-            className={inputClass}
-            value={form.regionId}
-            onChange={(e) => change({ regionId: e.target.value })}
-          >
-            <option value="">Not set</option>
-            {lookups.regions.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-
-        <fieldset className="flex flex-col gap-1.5">
-          <legend className="mb-1.5 text-sm font-medium">Platforms</legend>
-          <div className="flex flex-wrap gap-4">
-            {lookups.platforms.map((p) => (
-              <label key={p.id} className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={form.platformIds.includes(p.id)}
-                  onChange={() => change({ platformIds: toggle(form.platformIds, p.id) })}
-                />
-                {p.name}
-              </label>
-            ))}
-          </div>
-          {errors.platformIds && <p className="text-sm text-danger">{errors.platformIds}</p>}
-        </fieldset>
-
-        <fieldset className="flex flex-col gap-1.5">
-          <legend className="mb-1.5 text-sm font-medium">Play style (up to {MAX_TAGS})</legend>
-          <div className="flex flex-wrap gap-4">
-            {lookups.tags.map((t) => {
-              const checked = form.tagIds.includes(t.id);
-              return (
-                <label key={t.id} className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    disabled={!checked && form.tagIds.length >= MAX_TAGS}
-                    onChange={() => change({ tagIds: toggle(form.tagIds, t.id) })}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <form onSubmit={onSave} noValidate className="flex min-w-0 flex-col gap-4">
+          <SectionCard id={SECTION.identity} legend="Identity" icon="user">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Display name" htmlFor="displayName" error={errors.displayName}>
+                {(p) => (
+                  <Input
+                    {...p}
+                    autoComplete="nickname"
+                    value={form.displayName}
+                    onChange={(e) => change({ displayName: e.target.value })}
                   />
-                  {t.name}
-                </label>
-              );
-            })}
-          </div>
-          {errors.tagIds && <p className="text-sm text-danger">{errors.tagIds}</p>}
-        </fieldset>
+                )}
+              </Field>
+              <Field label="Region" htmlFor="region" error={errors.regionId}>
+                {(p) => (
+                  <Select
+                    {...p}
+                    value={form.regionId}
+                    onChange={(e) => change({ regionId: e.target.value })}
+                  >
+                    <option value="">Not set</option>
+                    {lookups.regions.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+            </div>
+          </SectionCard>
 
-        <fieldset className="flex min-w-0 flex-col gap-3">
-          <legend className="mb-1.5 text-sm font-medium">Weekly availability</legend>
-          <Field label="Timezone" htmlFor="timezone" error={errors.timezone}>
-            <select
-              id="timezone"
-              className={inputClass}
-              value={form.timezone}
-              onChange={(e) => change({ timezone: e.target.value })}
-            >
-              {!TIMEZONES.includes(form.timezone) && (
-                <option value={form.timezone}>{form.timezone}</option>
-              )}
-              {TIMEZONES.map((tz) => (
-                <option key={tz} value={tz}>
-                  {tz}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <AvailabilityGrid
-            cells={form.cells}
-            timezone={form.timezone}
-            onChange={(cells) => change({ cells, gridChanged: true })}
-          />
-          {form.rounded && (
-            <p className="text-sm text-content-muted">
-              {form.gridChanged
-                ? 'Some saved times did not start on the hour. Saving now stores the whole hours shown in the grid.'
-                : 'Some saved times do not start on the hour, so the grid shows the whole hour. They stay exactly as saved unless you change the grid.'}
-            </p>
-          )}
-          {errors.availability && <p className="text-sm text-danger">{errors.availability}</p>}
-        </fieldset>
-
-        {formError && <p className="text-sm text-danger">{formError}</p>}
-        <div className="flex flex-wrap items-center gap-4">
-          <button type="submit" disabled={saving} className={primaryButtonClass}>
-            {saving ? 'Saving…' : 'Save profile'}
-          </button>
-          {saved && <p className="text-sm text-success">Saved.</p>}
-        </div>
-      </form>
-
-      <section className="mt-10 flex flex-col gap-4 border-t border-subtle pt-8">
-        <h2 className="text-xl font-semibold">Favourite games</h2>
-        <p className="text-sm text-content-muted">Changes here are saved right away.</p>
-        {games.length === 0 ? (
-          <p className="text-sm text-content-muted">
-            No games added yet. Search below to add the games you play; they count for half of every
-            match score.
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {games.map((g) => (
-              <li
-                key={g.id}
-                className="flex items-center justify-between gap-3 rounded-sm border border-subtle bg-surface-raised px-3 py-2"
-              >
-                <span className="min-w-0 break-words">{g.title}</span>
-                <button
-                  type="button"
-                  className={secondaryButtonClass}
-                  onClick={() => removeGame(g.id)}
+          <SectionCard
+            id={SECTION.platforms}
+            legend="Platforms"
+            icon="monitor"
+            description="Where you play. Groups list the platforms they use."
+            error={errors.platformIds}
+          >
+            <div className="flex flex-wrap gap-2">
+              {lookups.platforms.map((p) => (
+                <Chip
+                  key={p.id}
+                  selected={form.platformIds.includes(p.id)}
+                  onClick={() => change({ platformIds: toggle(form.platformIds, p.id) })}
                 >
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+                  {p.name}
+                </Chip>
+              ))}
+            </div>
+          </SectionCard>
 
-        <GameSearch
-          onPick={(g) => void addGame(g.id)}
-          isPicked={(g) => games.some((mine) => mine.id === g.id)}
-          error={gameError}
-        />
-      </section>
+          <SectionCard
+            id={SECTION.playStyle}
+            legend="Play style"
+            icon="sparkles"
+            description={`Pick up to ${MAX_TAGS} that describe how you like to play.`}
+            aside={
+              <span
+                className={cx(
+                  'text-sm font-semibold tabular-nums',
+                  form.tagIds.length >= MAX_TAGS ? 'text-warn' : 'text-content-muted',
+                )}
+              >
+                {form.tagIds.length} / {MAX_TAGS}
+                <span className="sr-only"> selected</span>
+              </span>
+            }
+            error={errors.tagIds}
+          >
+            <div className="flex flex-wrap gap-2">
+              {lookups.tags.map((t) => {
+                const checked = form.tagIds.includes(t.id);
+                return (
+                  <Chip
+                    key={t.id}
+                    selected={checked}
+                    disabled={!checked && form.tagIds.length >= MAX_TAGS}
+                    onClick={() => change({ tagIds: toggle(form.tagIds, t.id) })}
+                  >
+                    {t.name}
+                  </Chip>
+                );
+              })}
+            </div>
+          </SectionCard>
+
+          <SectionCard
+            id={SECTION.availability}
+            legend="Weekly availability"
+            icon="calendar"
+            description="The hours you are usually free to play. Free time is 30 points of every match."
+            error={errors.availability}
+          >
+            <div className="flex flex-col gap-4">
+              <Field
+                label="Timezone"
+                htmlFor="timezone"
+                error={errors.timezone}
+                className="sm:max-w-xs"
+              >
+                {(p) => (
+                  <Select
+                    {...p}
+                    value={form.timezone}
+                    onChange={(e) => change({ timezone: e.target.value })}
+                  >
+                    {!TIMEZONES.includes(form.timezone) && (
+                      <option value={form.timezone}>{form.timezone}</option>
+                    )}
+                    {TIMEZONES.map((tz) => (
+                      <option key={tz} value={tz}>
+                        {tz}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+              <AvailabilityGrid
+                cells={form.cells}
+                timezone={form.timezone}
+                onChange={(cells) => change({ cells, gridChanged: true })}
+              />
+              {form.rounded && (
+                <p className="flex items-start gap-2 rounded-sm border border-warn/30 bg-warn/10 px-3 py-2 text-sm text-content-primary">
+                  <Icon name="info" size={16} className="mt-px text-warn" />
+                  {form.gridChanged
+                    ? 'Some saved times did not start on the hour. Saving now stores the whole hours shown in the grid.'
+                    : 'Some saved times do not start on the hour, so the grid shows the whole hour. They stay exactly as saved unless you change the grid.'}
+                </p>
+              )}
+            </div>
+          </SectionCard>
+
+          <div
+            className={cx(
+              'sticky z-20 flex flex-wrap items-center gap-x-4 gap-y-2 rounded border bg-surface-raised/95 px-4 py-3 shadow-raised backdrop-blur',
+              'bottom-[calc(3.5rem+env(safe-area-inset-bottom)+0.5rem)] sm:bottom-4',
+              dirty ? 'border-accent/50' : 'border-subtle',
+            )}
+          >
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
+              {formError ? (
+                <p className="flex items-start gap-1.5 text-danger">
+                  <Icon name="alert" size={14} className="mt-0.5" />
+                  <span>{formError}</span>
+                </p>
+              ) : null}
+              <p role="status">
+                {saved ? (
+                  <span className="flex items-center gap-1.5 font-medium text-success">
+                    <Icon name="check" size={14} />
+                    Saved.
+                  </span>
+                ) : null}
+              </p>
+              {dirty && !saving ? (
+                <p className="flex items-center gap-2 text-content-muted">
+                  <span aria-hidden className="h-2 w-2 rounded-full bg-warn" />
+                  Unsaved changes
+                </p>
+              ) : !saved && !formError ? (
+                <p className="hidden text-content-muted sm:block">
+                  Changes above are saved together.
+                </p>
+              ) : null}
+            </div>
+            <Button type="submit" variant="primary" busy={saving} busyLabel="Saving…">
+              Save profile
+            </Button>
+          </div>
+        </form>
+
+        <aside aria-label="Profile summary" className="flex min-w-0 flex-col gap-4">
+          <ProfileStrength steps={steps} />
+          <FavouriteGames
+            id={SECTION.games}
+            games={games}
+            removing={removing}
+            onRemove={(id) => void removeGame(id)}
+            onAdd={(g) => void addGame(g.id)}
+            error={gameError}
+          />
+        </aside>
+      </div>
     </Shell>
+  );
+}
+
+/** A form card whose title is the group's `legend`. */
+function SectionCard({
+  id,
+  legend,
+  icon,
+  description,
+  aside,
+  error,
+  children,
+}: {
+  id: string;
+  legend: string;
+  icon: IconName;
+  description?: string;
+  aside?: ReactNode;
+  error?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Card id={id} className="scroll-mt-20">
+      <fieldset className="relative min-w-0">
+        <legend className="float-left mb-1 flex w-full items-center gap-2 pr-16 text-lg font-semibold">
+          <Icon name={icon} size={18} className="text-content-muted" />
+          {legend}
+        </legend>
+        {aside ? <div className="absolute right-0 top-0.5">{aside}</div> : null}
+        <div className="clear-both">
+          {description ? <p className="mb-4 text-sm text-content-muted">{description}</p> : null}
+          {!description ? <div className="h-3" /> : null}
+          {children}
+          {error ? (
+            <p className="mt-3 flex items-start gap-1.5 text-sm text-danger">
+              <Icon name="alert" size={14} className="mt-0.5" />
+              <span>{error}</span>
+            </p>
+          ) : null}
+        </div>
+      </fieldset>
+    </Card>
   );
 }
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto max-w-2xl px-4 py-10">
-      <h1 className="mb-6 text-3xl font-semibold">Your profile</h1>
+    <main className="mx-auto w-full max-w-content px-4 py-8 sm:px-6">
+      <PageHeader
+        icon="user"
+        title="Your profile"
+        description="Your games, region and free time decide which groups you match."
+      />
       {children}
     </main>
+  );
+}
+
+function ProfileSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]"
+    >
+      <span className="sr-only">Loading your profile…</span>
+      <div aria-hidden className="flex flex-col gap-4">
+        {[2, 1, 1, 6].map((rows, i) => (
+          <div key={i} className="rounded border border-subtle bg-surface-raised p-5">
+            <Skeleton className="h-5 w-36" />
+            <Skeleton className="mt-2 h-3 w-64 max-w-full" />
+            <div className="mt-4 flex flex-col gap-2">
+              {Array.from({ length: rows }, (_, r) => (
+                <Skeleton key={r} className="h-9" />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div aria-hidden className="flex flex-col gap-4">
+        <div className="rounded border border-subtle bg-surface-raised p-5">
+          <Skeleton className="h-5 w-32" />
+          <Skeleton className="mt-4 h-1.5 w-full" rounded="full" />
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="mt-3 h-4 w-40" />
+          ))}
+        </div>
+        <div className="rounded border border-subtle bg-surface-raised p-5">
+          <Skeleton className="h-5 w-36" />
+          {Array.from({ length: 3 }, (_, i) => (
+            <div key={i} className="mt-3 flex items-center gap-3">
+              <Skeleton className="h-12 w-9" />
+              <Skeleton className="h-4 flex-1" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
