@@ -28,7 +28,12 @@ import {
 import { api, ApiError, messageOf } from '../lib/api.ts';
 import { useAuth } from '../lib/auth.tsx';
 import { platformName } from '../lib/platforms.ts';
-import type { GroupDetail as GroupDetailData, GroupRole, LeaveResult } from '../lib/types.ts';
+import type {
+  GroupDetail as GroupDetailData,
+  GroupMember,
+  GroupRole,
+  LeaveResult,
+} from '../lib/types.ts';
 import { useApi } from '../lib/useApi.ts';
 
 const PAGE = 'mx-auto w-full max-w-content px-4 py-8 sm:px-6';
@@ -44,6 +49,12 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
 
 function formatDate(value: string) {
   return dateFormat.format(new Date(value));
+}
+
+/** A stable list key, also for an older API that sends members without userId. */
+function memberKey(member: GroupMember, index: number) {
+  const id: number | undefined = member.userId;
+  return id ?? `${member.displayName}-${index}`;
 }
 
 function NotFound() {
@@ -173,6 +184,12 @@ export function GroupDetail() {
   if (!group) return <LoadingGroup />;
 
   const myUserId = state.status === 'signedIn' ? state.user.userId : null;
+  const myName = state.status === 'signedIn' ? state.user.displayName : null;
+  // An older API deployment sends members without userId; display names are unique.
+  const isMe = (member: GroupMember) => {
+    const id: number | undefined = member.userId;
+    return id === undefined ? member.displayName === myName : id === myUserId;
+  };
   const isMember = group.myRole !== null;
   const isOwner = group.myRole === 'owner';
   const isFull = group.openSlots === 0;
@@ -342,13 +359,13 @@ export function GroupDetail() {
         }
       />
       <ul className="flex flex-col divide-y divide-subtle">
-        {group.members.map((member) => (
-          <li key={member.userId} className="flex items-center gap-3 py-2.5">
+        {group.members.map((member, index) => (
+          <li key={memberKey(member, index)} className="flex items-center gap-3 py-2.5">
             <Avatar name={member.displayName} size="sm" />
             <div className="min-w-0 flex-1">
               <p className="flex min-w-0 items-center gap-2">
                 <span className="truncate font-medium">{member.displayName}</span>
-                {member.userId === myUserId ? (
+                {isMe(member) ? (
                   <span className="shrink-0 text-xs text-content-muted">(you)</span>
                 ) : null}
               </p>

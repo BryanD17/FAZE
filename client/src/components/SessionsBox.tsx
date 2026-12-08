@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 
-import { api, messageOf } from '../lib/api.ts';
+import { api, ApiError, messageOf } from '../lib/api.ts';
 import { useAuth } from '../lib/auth.tsx';
 import type { GroupMember, PlaySession } from '../lib/types.ts';
 import { useApi } from '../lib/useApi.ts';
@@ -212,6 +212,10 @@ export function SessionsBox({
     }
   }
 
+  // An API without the sessions endpoints (an older deployment) answers 404:
+  // say so quietly, the same way the chat does, instead of showing an error.
+  const unavailable = sessions.error instanceof ApiError && sessions.error.status === 404;
+
   return (
     <Card as="section" aria-labelledby={`sessions-${groupId}`} padding="none">
       <CardHeader
@@ -222,143 +226,147 @@ export function SessionsBox({
         className="mb-0 border-b border-subtle px-4 py-3 sm:px-5"
       />
 
-      <div className="p-4 sm:p-5">
-        <form onSubmit={schedule} className="flex flex-col gap-2 sm:flex-row">
-          <Input
-            aria-label="Session date and time"
-            type="datetime-local"
-            className="tabular-nums [color-scheme:dark] sm:max-w-xs"
-            value={startsAt}
-            onChange={(event) => setStartsAt(event.target.value)}
-          />
-          <Button
-            type="submit"
-            variant="secondary"
-            leadingIcon="plus"
-            busy={pending === 'schedule'}
-            busyLabel="Scheduling…"
-            disabled={busy || !startsAt}
-          >
-            Schedule
-          </Button>
-        </form>
-        {errorFor('schedule')}
+      {unavailable ? (
+        <p className="px-4 py-6 text-content-muted sm:px-5">Sessions are not available yet.</p>
+      ) : (
+        <div className="p-4 sm:p-5">
+          <form onSubmit={schedule} className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              aria-label="Session date and time"
+              type="datetime-local"
+              className="tabular-nums [color-scheme:dark] sm:max-w-xs"
+              value={startsAt}
+              onChange={(event) => setStartsAt(event.target.value)}
+            />
+            <Button
+              type="submit"
+              variant="secondary"
+              leadingIcon="plus"
+              busy={pending === 'schedule'}
+              busyLabel="Scheduling…"
+              disabled={busy || !startsAt}
+            >
+              Schedule
+            </Button>
+          </form>
+          {errorFor('schedule')}
 
-        <div className="mt-4">
-          {sessions.error ? (
-            <ErrorNotice error={sessions.error} onRetry={sessions.reload} />
-          ) : !sessions.data ? (
-            <SkeletonRows rows={2} withTile={false} label="Loading sessions…" />
-          ) : sessions.data.sessions.length === 0 ? (
-            <EmptyState icon="calendar">
-              No sessions scheduled yet. Pick a date and time above to plan the first one.
-            </EmptyState>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {sessions.data.sessions.map((session) => {
-                const date = new Date(session.startsAt);
-                const showRatings = session.state === 'played' && teammates.length > 0;
-                return (
-                  <li
-                    key={session.sessionId}
-                    className="rounded border border-subtle bg-surface-sunken"
-                  >
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
-                      <span
-                        aria-hidden
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-subtle bg-surface-raised text-content-muted"
-                      >
-                        <Icon name="calendar" size={16} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="font-medium tabular-nums">
-                          <time dateTime={date.toISOString()}>{dateFormat.format(date)}</time>
-                        </p>
-                        <p className="text-sm tabular-nums text-content-muted">
-                          {timeFormat.format(date)}
-                        </p>
-                      </div>
-                      <Badge tone={STATE_TONE[session.state]}>{STATE_LABEL[session.state]}</Badge>
-                      {isOwner && session.state === 'scheduled' && (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          leadingIcon="check"
-                          busy={pending === `played:${session.sessionId}`}
-                          disabled={busy}
-                          onClick={() => void markPlayed(session.sessionId)}
+          <div className="mt-4">
+            {sessions.error ? (
+              <ErrorNotice error={sessions.error} onRetry={sessions.reload} />
+            ) : !sessions.data ? (
+              <SkeletonRows rows={2} withTile={false} label="Loading sessions…" />
+            ) : sessions.data.sessions.length === 0 ? (
+              <EmptyState icon="calendar">
+                No sessions scheduled yet. Pick a date and time above to plan the first one.
+              </EmptyState>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {sessions.data.sessions.map((session) => {
+                  const date = new Date(session.startsAt);
+                  const showRatings = session.state === 'played' && teammates.length > 0;
+                  return (
+                    <li
+                      key={session.sessionId}
+                      className="rounded border border-subtle bg-surface-sunken"
+                    >
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
+                        <span
+                          aria-hidden
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-subtle bg-surface-raised text-content-muted"
                         >
-                          Mark played
-                        </Button>
-                      )}
-                    </div>
+                          <Icon name="calendar" size={16} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-medium tabular-nums">
+                            <time dateTime={date.toISOString()}>{dateFormat.format(date)}</time>
+                          </p>
+                          <p className="text-sm tabular-nums text-content-muted">
+                            {timeFormat.format(date)}
+                          </p>
+                        </div>
+                        <Badge tone={STATE_TONE[session.state]}>{STATE_LABEL[session.state]}</Badge>
+                        {isOwner && session.state === 'scheduled' && (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            leadingIcon="check"
+                            busy={pending === `played:${session.sessionId}`}
+                            disabled={busy}
+                            onClick={() => void markPlayed(session.sessionId)}
+                          >
+                            Mark played
+                          </Button>
+                        )}
+                      </div>
 
-                    {showRatings && (
-                      <div className="border-t border-subtle px-3 py-3">
-                        <p className="mb-2 flex items-center gap-1.5 text-sm font-medium">
-                          <Icon name="star" size={14} className="text-content-muted" />
-                          Rate teammates
-                        </p>
-                        <ul className="flex flex-col divide-y divide-subtle">
-                          {teammates.map((member) => {
-                            const key = `${session.sessionId}:${member.userId}`;
-                            return (
-                              <li
-                                key={member.userId}
-                                className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5"
-                              >
-                                <span className="flex min-w-0 flex-1 basis-32 items-center gap-2 text-sm">
-                                  <Avatar name={member.displayName} size="xs" />
-                                  <span className="truncate">{member.displayName}</span>
-                                </span>
-                                {rated.has(key) ? (
-                                  <span className="flex min-h-10 items-center gap-1.5 text-sm text-success sm:min-h-8">
-                                    <Icon name="check" size={14} />
-                                    Rated
+                      {showRatings && (
+                        <div className="border-t border-subtle px-3 py-3">
+                          <p className="mb-2 flex items-center gap-1.5 text-sm font-medium">
+                            <Icon name="star" size={14} className="text-content-muted" />
+                            Rate teammates
+                          </p>
+                          <ul className="flex flex-col divide-y divide-subtle">
+                            {teammates.map((member) => {
+                              const key = `${session.sessionId}:${member.userId}`;
+                              return (
+                                <li
+                                  key={member.userId}
+                                  className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5"
+                                >
+                                  <span className="flex min-w-0 flex-1 basis-32 items-center gap-2 text-sm">
+                                    <Avatar name={member.displayName} size="xs" />
+                                    <span className="truncate">{member.displayName}</span>
                                   </span>
-                                ) : (
-                                  <span className="flex items-center gap-2">
-                                    <StarRating
-                                      label={`Rating for ${member.displayName}`}
-                                      value={scores[key] ?? 5}
-                                      onChange={(score) =>
-                                        setScores((current) => ({ ...current, [key]: score }))
-                                      }
-                                    />
-                                    <Button
-                                      size="sm"
-                                      variant="secondary"
-                                      busy={pending === `rate:${key}`}
-                                      disabled={busy}
-                                      onClick={() => void rate(session.sessionId, member.userId)}
-                                    >
-                                      Rate
-                                    </Button>
-                                  </span>
-                                )}
-                                {error && error.at === `rate:${key}` ? (
-                                  <div className="basis-full">
-                                    <InlineError>{error.message}</InlineError>
-                                  </div>
-                                ) : null}
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </div>
-                    )}
-                    {error && error.at === `session:${session.sessionId}` ? (
-                      <div className="px-3 pb-3">
-                        <InlineError>{error.message}</InlineError>
-                      </div>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+                                  {rated.has(key) ? (
+                                    <span className="flex min-h-10 items-center gap-1.5 text-sm text-success sm:min-h-8">
+                                      <Icon name="check" size={14} />
+                                      Rated
+                                    </span>
+                                  ) : (
+                                    <span className="flex items-center gap-2">
+                                      <StarRating
+                                        label={`Rating for ${member.displayName}`}
+                                        value={scores[key] ?? 5}
+                                        onChange={(score) =>
+                                          setScores((current) => ({ ...current, [key]: score }))
+                                        }
+                                      />
+                                      <Button
+                                        size="sm"
+                                        variant="secondary"
+                                        busy={pending === `rate:${key}`}
+                                        disabled={busy}
+                                        onClick={() => void rate(session.sessionId, member.userId)}
+                                      >
+                                        Rate
+                                      </Button>
+                                    </span>
+                                  )}
+                                  {error && error.at === `rate:${key}` ? (
+                                    <div className="basis-full">
+                                      <InlineError>{error.message}</InlineError>
+                                    </div>
+                                  ) : null}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      )}
+                      {error && error.at === `session:${session.sessionId}` ? (
+                        <div className="px-3 pb-3">
+                          <InlineError>{error.message}</InlineError>
+                        </div>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </Card>
   );
 }
