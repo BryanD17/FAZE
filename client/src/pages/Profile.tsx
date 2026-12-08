@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { availabilitySetSchema, displayNameSchema, type LocalAvailabilitySlot } from '@faze/shared';
 import {
+  ChipCheckbox,
   Field,
+  focusFirstInvalid,
   inputClass,
   primaryButtonClass,
   secondaryButtonClass,
@@ -42,8 +44,12 @@ function fromSlots(slots: LocalAvailabilitySlot[]) {
   const { cells, rounded } = slotsToCells(slots);
   return { slots, cells, rounded, gridChanged: false };
 }
-const TIMEZONES = Intl.supportedValuesOf('timeZone');
 const BROWSER_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+// The player's own zone first, so most people never scroll the list of about 400.
+const TIMEZONES = [
+  BROWSER_TIMEZONE,
+  ...Intl.supportedValuesOf('timeZone').filter((tz) => tz !== BROWSER_TIMEZONE),
+];
 const MAX_TAGS = 5;
 const FIELDS = ['displayName', 'regionId', 'timezone', 'platformIds', 'tagIds', 'availability'];
 
@@ -58,6 +64,7 @@ export function Profile() {
   const [formError, setFormError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
 
   const [gameError, setGameError] = useState<string | null>(null);
 
@@ -115,6 +122,7 @@ export function Profile() {
   function change(patch: Partial<Form>) {
     setForm((f) => (f ? { ...f, ...patch } : f));
     setSaved(false);
+    setDirty(true);
   }
 
   async function onSave(event: FormEvent) {
@@ -127,6 +135,7 @@ export function Profile() {
     const name = displayNameSchema.safeParse(form.displayName);
     if (!name.success) {
       setErrors({ displayName: name.error.issues[0]?.message ?? 'Invalid display name.' });
+      focusFirstInvalid();
       return;
     }
     const slots = availabilitySetSchema.safeParse(
@@ -162,6 +171,7 @@ export function Profile() {
         body: slots.data,
       });
       change(fromSlots(availability.local));
+      setDirty(false);
       setSaved(true);
     } catch (err) {
       if (err instanceof ApiError && err.field && FIELDS.includes(err.field)) {
@@ -195,73 +205,87 @@ export function Profile() {
 
   return (
     <Shell>
-      <form onSubmit={onSave} noValidate className="flex flex-col gap-6">
-        <Field label="Display name" htmlFor="displayName" error={errors.displayName}>
-          <input
-            id="displayName"
-            className={inputClass}
-            value={form.displayName}
-            onChange={(e) => change({ displayName: e.target.value })}
-          />
-        </Field>
+      <p className="-mt-2 mb-8 max-w-prose text-content-muted">
+        Matches are scored from three things here: your games (50 points), your region (20) and the
+        hours you are free (up to 30).
+      </p>
 
-        <Field label="Region" htmlFor="region" error={errors.regionId}>
-          <select
-            id="region"
-            className={inputClass}
-            value={form.regionId}
-            onChange={(e) => change({ regionId: e.target.value })}
+      <Section title="Your games" note="50 points · saved as soon as you add or remove one">
+        {games.length === 0 ? (
+          <p className="text-sm text-content-muted">
+            No games added yet. Search below to add the games you play; without one, no group can
+            score more than half.
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {games.map((g) => (
+              <li
+                key={g.id}
+                className="flex items-center justify-between gap-3 rounded-sm border border-subtle bg-surface-raised px-3 py-2"
+              >
+                <span className="min-w-0 break-words">{g.title}</span>
+                <button
+                  type="button"
+                  className={secondaryButtonClass}
+                  aria-label={`Remove ${g.title}`}
+                  onClick={() => void removeGame(g.id)}
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <GameSearch
+          onPick={(g) => void addGame(g.id)}
+          isPicked={(g) => games.some((mine) => mine.id === g.id)}
+          error={gameError}
+        />
+      </Section>
+
+      <form onSubmit={onSave} noValidate className="flex flex-col">
+        <Section title="About you">
+          <Field
+            label="Display name"
+            htmlFor="displayName"
+            error={errors.displayName}
+            hint="What other players see."
           >
-            <option value="">Not set</option>
-            {lookups.regions.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-          </select>
-        </Field>
+            <input
+              id="displayName"
+              className={inputClass}
+              value={form.displayName}
+              onChange={(e) => change({ displayName: e.target.value })}
+            />
+          </Field>
 
-        <fieldset className="flex flex-col gap-1.5">
-          <legend className="mb-1.5 text-sm font-medium">Platforms</legend>
-          <div className="flex flex-wrap gap-4">
-            {lookups.platforms.map((p) => (
-              <label key={p.id} className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={form.platformIds.includes(p.id)}
-                  onChange={() => change({ platformIds: toggle(form.platformIds, p.id) })}
-                />
-                {p.name}
-              </label>
-            ))}
-          </div>
-          {errors.platformIds && <p className="text-sm text-danger">{errors.platformIds}</p>}
-        </fieldset>
+          <Field
+            label="Region"
+            htmlFor="region"
+            error={errors.regionId}
+            hint="20 points when a group is in the same region."
+          >
+            <select
+              id="region"
+              className={inputClass}
+              value={form.regionId}
+              onChange={(e) => change({ regionId: e.target.value })}
+            >
+              <option value="">Not set</option>
+              {lookups.regions.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </Section>
 
-        <fieldset className="flex flex-col gap-1.5">
-          <legend className="mb-1.5 text-sm font-medium">Play style (up to {MAX_TAGS})</legend>
-          <div className="flex flex-wrap gap-4">
-            {lookups.tags.map((t) => {
-              const checked = form.tagIds.includes(t.id);
-              return (
-                <label key={t.id} className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    disabled={!checked && form.tagIds.length >= MAX_TAGS}
-                    onChange={() => change({ tagIds: toggle(form.tagIds, t.id) })}
-                  />
-                  {t.name}
-                </label>
-              );
-            })}
-          </div>
-          {errors.tagIds && <p className="text-sm text-danger">{errors.tagIds}</p>}
-        </fieldset>
-
-        <fieldset className="flex min-w-0 flex-col gap-3">
-          <legend className="mb-1.5 text-sm font-medium">Weekly availability</legend>
-          <Field label="Timezone" htmlFor="timezone" error={errors.timezone}>
+        <Section
+          title="Weekly availability"
+          note="Up to 30 points for hours you share with a group's members"
+        >
+          <Field label="Time zone" htmlFor="timezone" error={errors.timezone}>
             <select
               id="timezone"
               className={inputClass}
@@ -273,7 +297,7 @@ export function Profile() {
               )}
               {TIMEZONES.map((tz) => (
                 <option key={tz} value={tz}>
-                  {tz}
+                  {tz === BROWSER_TIMEZONE ? `${tz} (this device)` : tz}
                 </option>
               ))}
             </select>
@@ -290,59 +314,91 @@ export function Profile() {
                 : 'Some saved times do not start on the hour, so the grid shows the whole hour. They stay exactly as saved unless you change the grid.'}
             </p>
           )}
-          {errors.availability && <p className="text-sm text-danger">{errors.availability}</p>}
-        </fieldset>
+          {errors.availability && (
+            <p role="alert" className="text-sm text-danger">
+              {errors.availability}
+            </p>
+          )}
+        </Section>
 
-        {formError && <p className="text-sm text-danger">{formError}</p>}
-        <div className="flex flex-wrap items-center gap-4">
+        <Section
+          title="How you play"
+          note="Shown to other players; these do not change match scores"
+        >
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="mb-1.5 text-sm font-medium">Platforms</legend>
+            <div className="flex flex-wrap gap-2">
+              {lookups.platforms.map((p) => (
+                <ChipCheckbox
+                  key={p.id}
+                  checked={form.platformIds.includes(p.id)}
+                  onChange={() => change({ platformIds: toggle(form.platformIds, p.id) })}
+                >
+                  {p.name}
+                </ChipCheckbox>
+              ))}
+            </div>
+            {errors.platformIds && <p className="text-sm text-danger">{errors.platformIds}</p>}
+          </fieldset>
+
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="mb-1.5 text-sm font-medium">
+              Play style <span className="font-normal text-content-muted">(up to {MAX_TAGS})</span>
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {lookups.tags.map((t) => {
+                const checked = form.tagIds.includes(t.id);
+                return (
+                  <ChipCheckbox
+                    key={t.id}
+                    checked={checked}
+                    disabled={!checked && form.tagIds.length >= MAX_TAGS}
+                    onChange={() => change({ tagIds: toggle(form.tagIds, t.id) })}
+                  >
+                    {t.name}
+                  </ChipCheckbox>
+                );
+              })}
+            </div>
+            {errors.tagIds && <p className="text-sm text-danger">{errors.tagIds}</p>}
+          </fieldset>
+        </Section>
+
+        {/* Stays in view while the player scrolls the long form, so unsaved edits are never lost by surprise. */}
+        <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-4 border-t border-subtle bg-surface px-4 py-3">
           <button type="submit" disabled={saving} className={primaryButtonClass}>
             {saving ? 'Saving…' : 'Save profile'}
           </button>
-          {saved && <p className="text-sm text-success">Saved.</p>}
+          <p role="status" className="text-sm">
+            {formError ? (
+              <span className="text-danger">{formError}</span>
+            ) : saved ? (
+              <span className="text-success">Saved. Your matches use the new details now.</span>
+            ) : dirty ? (
+              <span className="text-warn">Unsaved changes</span>
+            ) : null}
+          </p>
         </div>
       </form>
-
-      <section className="mt-10 flex flex-col gap-4 border-t border-subtle pt-8">
-        <h2 className="text-xl font-semibold">Favourite games</h2>
-        <p className="text-sm text-content-muted">Changes here are saved right away.</p>
-        {games.length === 0 ? (
-          <p className="text-sm text-content-muted">
-            No games added yet. Search below to add the games you play; they count for half of every
-            match score.
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {games.map((g) => (
-              <li
-                key={g.id}
-                className="flex items-center justify-between gap-3 rounded-sm border border-subtle bg-surface-raised px-3 py-2"
-              >
-                <span className="min-w-0 break-words">{g.title}</span>
-                <button
-                  type="button"
-                  className={secondaryButtonClass}
-                  onClick={() => removeGame(g.id)}
-                >
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <GameSearch
-          onPick={(g) => void addGame(g.id)}
-          isPicked={(g) => games.some((mine) => mine.id === g.id)}
-          error={gameError}
-        />
-      </section>
     </Shell>
+  );
+}
+
+function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  return (
+    <section className="mb-10 flex flex-col gap-4">
+      <div>
+        <h2 className="text-xl font-semibold">{title}</h2>
+        {note && <p className="mt-1 text-sm text-content-muted">{note}</p>}
+      </div>
+      {children}
+    </section>
   );
 }
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto max-w-2xl px-4 py-10">
+    <main className="mx-auto max-w-2xl px-4 pt-10">
       <h1 className="mb-6 text-3xl font-semibold">Your profile</h1>
       {children}
     </main>

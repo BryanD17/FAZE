@@ -5,9 +5,11 @@ import { api, ApiError, messageOf } from '../lib/api.ts';
 import { toggle } from '../lib/list.ts';
 import type { Game, GroupDetail, Lookups } from '../lib/types.ts';
 import {
+  ChipCheckbox,
   Field,
   fieldErrors,
-  inputClass,
+  focusFirstInvalid,
+  inputOnRaisedClass as inputClass,
   primaryButtonClass,
   secondaryButtonClass,
 } from './Field.tsx';
@@ -67,6 +69,7 @@ export function CreateGroupForm({ lookups, onCancel }: { lookups: Lookups; onCan
     });
     if (!parsed.success) {
       setErrors(fieldErrors(parsed.error));
+      focusFirstInvalid();
       return;
     }
     setErrors({});
@@ -104,6 +107,7 @@ export function CreateGroupForm({ lookups, onCancel }: { lookups: Lookups; onCan
         ) : (
           <GameSearch
             multiplayerOnly
+            fieldClass={inputClass}
             pickLabel="Choose"
             onPick={(game) => change({ game })}
             isPicked={() => false}
@@ -111,7 +115,12 @@ export function CreateGroupForm({ lookups, onCancel }: { lookups: Lookups; onCan
         )}
       </Field>
 
-      <Field label="Title" htmlFor="title" error={errors.title}>
+      <Field
+        label="Title"
+        htmlFor="title"
+        error={errors.title}
+        hint="What the group is about, e.g. “Weeknight ranked, calm comms”."
+      >
         <input
           id="title"
           className={inputClass}
@@ -179,22 +188,25 @@ export function CreateGroupForm({ lookups, onCancel }: { lookups: Lookups; onCan
 
       <fieldset className="flex flex-col gap-1.5">
         <legend className="mb-1.5 text-sm font-medium">Platforms</legend>
-        <div className="flex flex-wrap gap-4">
+        <div className="flex flex-wrap gap-2">
           {lookups.platforms.map((p) => (
-            <label key={p.id} className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={form.platformIds.includes(p.id)}
-                onChange={() => change({ platformIds: toggle(form.platformIds, p.id) })}
-              />
+            <ChipCheckbox
+              key={p.id}
+              checked={form.platformIds.includes(p.id)}
+              onChange={() => change({ platformIds: toggle(form.platformIds, p.id) })}
+            >
               {p.name}
-            </label>
+            </ChipCheckbox>
           ))}
         </div>
         {errors.platformIds && <p className="text-sm text-danger">{errors.platformIds}</p>}
       </fieldset>
 
-      {formError && <p className="text-sm text-danger">{formError}</p>}
+      {formError && (
+        <p role="alert" className="text-sm text-danger">
+          {formError}
+        </p>
+      )}
       <div className="flex items-center gap-4">
         <button type="submit" disabled={submitting} className={primaryButtonClass}>
           {submitting ? 'Creating…' : 'Create group'}

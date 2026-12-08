@@ -6,14 +6,15 @@ import { Groups } from './pages/Groups.tsx';
 import { Home } from './pages/Home.tsx';
 import { Login } from './pages/Login.tsx';
 import { Matches } from './pages/Matches.tsx';
-import { Placeholder } from './pages/Placeholder.tsx';
+import { NotFoundPage } from './pages/Placeholder.tsx';
 import { Profile } from './pages/Profile.tsx';
 import { Register } from './pages/Register.tsx';
 import { Stats } from './pages/Stats.tsx';
 
+// In the order of the flow: see your matches, browse the rest, tune your profile.
 const appLinks = [
-  { to: '/groups', label: 'Groups' },
   { to: '/matches', label: 'Matches' },
+  { to: '/groups', label: 'Groups' },
   { to: '/profile', label: 'Profile' },
   { to: '/stats', label: 'Stats' },
 ];
@@ -28,7 +29,13 @@ function navClass({ isActive }: { isActive: boolean }) {
 function Header() {
   const { state, logout } = useAuth();
   return (
-    <header className="flex min-h-16 flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-subtle px-4 py-3 sm:px-6">
+    <header className="relative flex min-h-16 flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-subtle px-4 py-3 sm:px-6">
+      <a
+        href="#main"
+        className="sr-only rounded-sm bg-surface-raised px-3 py-2 focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-20"
+      >
+        Skip to content
+      </a>
       <NavLink
         to="/"
         aria-label="FAZE home"
@@ -58,9 +65,16 @@ function Header() {
             <NavLink to="/login" className={navClass}>
               Log in
             </NavLink>
+            {/* Outlined, not filled: the page below always has its own filled action. */}
             <NavLink
               to="/register"
-              className={`${navItem} bg-accent px-4 text-content-primary hover:bg-accent-hover`}
+              className={({ isActive }) =>
+                `${navItem} border px-4 ${
+                  isActive
+                    ? 'border-accent text-accent'
+                    : 'border-subtle text-content-primary hover:bg-surface-overlay'
+                }`
+              }
             >
               Register
             </NavLink>
@@ -83,52 +97,54 @@ export function App() {
     <AuthProvider>
       <BrowserRouter>
         <Header />
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route
-            path="/profile"
-            element={
-              <RequireAuth>
-                <Profile />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/groups"
-            element={
-              <RequireAuth>
-                <Groups />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/groups/:id"
-            element={
-              <RequireAuth>
-                <GroupDetail />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/matches"
-            element={
-              <RequireAuth>
-                <Matches />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/stats"
-            element={
-              <RequireAuth>
-                <Stats />
-              </RequireAuth>
-            }
-          />
-          <Route path="*" element={<Placeholder title="Page not found" />} />
-        </Routes>
+        <div id="main" tabIndex={-1} className="outline-none">
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route
+              path="/profile"
+              element={
+                <RequireAuth>
+                  <Profile />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/groups"
+              element={
+                <RequireAuth>
+                  <Groups />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/groups/:id"
+              element={
+                <RequireAuth>
+                  <GroupDetail />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/matches"
+              element={
+                <RequireAuth>
+                  <Matches />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/stats"
+              element={
+                <RequireAuth>
+                  <Stats />
+                </RequireAuth>
+              }
+            />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </div>
       </BrowserRouter>
     </AuthProvider>
   );

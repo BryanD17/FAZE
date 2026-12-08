@@ -1,7 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { loginRequestSchema } from '@faze/shared';
-import { Field, fieldErrors, inputClass, primaryButtonClass } from '../components/Field.tsx';
+import {
+  Field,
+  fieldErrors,
+  focusFirstInvalid,
+  inputClass,
+  primaryButtonClass,
+} from '../components/Field.tsx';
 import { messageOf } from '../lib/api.ts';
 import { useAuth } from '../lib/auth.tsx';
 
@@ -14,7 +20,8 @@ export function Login() {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  if (state.status === 'signedIn') return <Navigate to="/profile" replace />;
+  // A returning player wants their matches, not the profile form.
+  if (state.status === 'signedIn') return <Navigate to="/matches" replace />;
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -22,6 +29,7 @@ export function Login() {
     const parsed = loginRequestSchema.safeParse(values);
     if (!parsed.success) {
       setErrors(fieldErrors(parsed.error));
+      focusFirstInvalid();
       return;
     }
     setErrors({});
@@ -64,7 +72,11 @@ export function Login() {
             onChange={(e) => setValues((v) => ({ ...v, password: e.target.value }))}
           />
         </Field>
-        {formError && <p className="text-sm text-danger">{formError}</p>}
+        {formError && (
+          <p role="alert" className="text-sm text-danger">
+            {formError}
+          </p>
+        )}
         <button type="submit" disabled={submitting} className={primaryButtonClass}>
           {submitting ? 'Logging in…' : 'Log in'}
         </button>

@@ -1,14 +1,67 @@
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+
+import { GROUP_MAX_MEMBERS, GROUP_MIN_MEMBERS } from '@faze/shared';
 
 import { ChatBox } from '../components/ChatBox.tsx';
-import { inputClass, primaryButtonClass, secondaryButtonClass } from '../components/Field.tsx';
+import {
+  dangerButtonClass,
+  inputOnRaisedClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from '../components/Field.tsx';
 import { GameInitial, memberCountLabel } from '../components/GroupCard.tsx';
 import { ErrorNotice, Loading } from '../components/LoadState.tsx';
 import { SessionsBox } from '../components/SessionsBox.tsx';
 import { api, ApiError, messageOf } from '../lib/api.ts';
-import type { GroupDetail as GroupDetailData, LeaveResult } from '../lib/types.ts';
+import { formatDate } from '../lib/format.ts';
+import type { GroupDetail as GroupDetailData, LeaveResult, MatchCard } from '../lib/types.ts';
 import { useApi } from '../lib/useApi.ts';
+import { matchReason, ScoreBreakdown } from './Matches.tsx';
+
+const MEMBER_OPTIONS = Array.from(
+  { length: GROUP_MAX_MEMBERS - GROUP_MIN_MEMBERS + 1 },
+  (_, i) => GROUP_MIN_MEMBERS + i,
+);
+
+function ConfirmBox({
+  message,
+  confirmLabel,
+  busy,
+  onConfirm,
+  onCancel,
+}: {
+  message: string;
+  confirmLabel: string;
+  busy: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div
+      role="alertdialog"
+      aria-label={confirmLabel}
+      className="flex flex-col gap-3 rounded-sm border border-danger/40 bg-surface-raised p-4"
+    >
+      <p className="text-sm">{message}</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={dangerButtonClass} disabled={busy} onClick={onConfirm}>
+          {busy ? 'Working…' : confirmLabel}
+        </button>
+        {/* Focus starts on the safe choice. */}
+        <button
+          type="button"
+          autoFocus
+          className={secondaryButtonClass}
+          disabled={busy}
+          onClick={onCancel}
+        >
+          Keep it
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function NotFound() {
   return (
@@ -35,6 +88,16 @@ export function GroupDetail() {
   const [editDescription, setEditDescription] = useState('');
   const [editMaxMembers, setEditMaxMembers] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
+  // Leaving and closing cannot be undone, so each asks once before it acts.
+  const [confirming, setConfirming] = useState<'leave' | 'close' | null>(null);
+  const [joined, setJoined] = useState(false);
+  const joinedNotice = useRef<HTMLParagraphElement>(null);
+  // The match the player clicked on, if they came from Matches: keeps the "why" in view.
+  const match = (useLocation().state as { match?: MatchCard } | null)?.match;
+
+  useEffect(() => {
+    if (joined) joinedNotice.current?.focus();
+  }, [joined]);
 
   if (error instanceof ApiError && (error.status === 404 || error.status === 400)) {
     return <NotFound />;
@@ -69,6 +132,8 @@ export function GroupDetail() {
         navigate('/groups', { replace: true });
         return;
       }
+      setJoined(result === 'JOINED');
+      setConfirming(null);
     } catch (err) {
       setActionError(messageOf(err));
     } finally {
@@ -131,18 +196,32 @@ export function GroupDetail() {
           <p className="text-sm text-content-muted">{group.gameTitle}</p>
           <h1 className="break-words text-2xl font-semibold sm:text-3xl">{group.title}</h1>
           <p className="text-sm text-content-muted">
-            {group.regionName} · {group.languageCode} ·{' '}
+            {group.regionName} · <span className="uppercase">{group.languageCode}</span> ·{' '}
             <span className="tabular-nums">{memberCountLabel(group)}</span> members
           </p>
         </div>
       </div>
 
+      {match && match.groupId === group.groupId && !isMember && (
+        <section
+          aria-label="Why this group matches you"
+          className="mt-6 rounded border border-subtle bg-surface-raised p-4"
+        >
+          <p className="text-sm">
+            <span className="font-semibold tabular-nums text-accent">{match.score} / 100</span>
+            <span className="text-content-muted"> · {matchReason(match)}</span>
+          </p>
+          <ScoreBreakdown match={match} />
+        </section>
+      )}
+
       {editing ? (
         <section className="mt-6 flex flex-col gap-3 rounded-sm border border-subtle bg-surface-raised p-4">
+          <h2 className="text-lg font-semibold">Edit group</h2>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             Title
             <input
-              className={inputClass}
+              className={inputOnRaisedClass}
               value={editTitle}
               onChange={(event) => setEditTitle(event.target.value)}
             />
@@ -150,7 +229,7 @@ export function GroupDetail() {
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             Description
             <textarea
-              className={inputClass}
+              className={inputOnRaisedClass}
               rows={3}
               value={editDescription}
               onChange={(event) => setEditDescription(event.target.value)}
@@ -158,14 +237,17 @@ export function GroupDetail() {
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             Maximum members
-            <input
-              className={inputClass}
-              type="number"
-              min={2}
-              max={10}
+            <select
+              className={inputOnRaisedClass}
               value={editMaxMembers}
               onChange={(event) => setEditMaxMembers(event.target.value)}
-            />
+            >
+              {MEMBER_OPTIONS.filter((n) => n >= group.memberCount).map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
           </label>
           <div className="flex flex-wrap gap-2">
             <button
@@ -184,47 +266,94 @@ export function GroupDetail() {
             >
               Cancel
             </button>
-            <button
-              type="button"
-              className={secondaryButtonClass}
-              disabled={editBusy}
-              onClick={() => void closeGroup()}
-            >
-              Close group
-            </button>
+          </div>
+          <div className="mt-2 border-t border-subtle pt-4">
+            {confirming === 'close' ? (
+              <ConfirmBox
+                message={`Close this group for all ${group.memberCount} ${group.memberCount === 1 ? 'member' : 'members'}? It leaves the group list and cannot be reopened.`}
+                confirmLabel="Close group"
+                busy={editBusy}
+                onConfirm={() => void closeGroup()}
+                onCancel={() => setConfirming(null)}
+              />
+            ) : (
+              <button
+                type="button"
+                className={dangerButtonClass}
+                disabled={editBusy}
+                onClick={() => setConfirming('close')}
+              >
+                Close group…
+              </button>
+            )}
           </div>
         </section>
       ) : (
         group.description && <p className="mt-6 whitespace-pre-line">{group.description}</p>
       )}
 
-      <div className="mt-6 flex flex-wrap items-center gap-4">
-        {isMember ? (
-          <button
-            type="button"
-            disabled={busy}
-            className={secondaryButtonClass}
-            onClick={() => void act('leave')}
-          >
-            {busy ? 'Leaving…' : 'Leave group'}
-          </button>
-        ) : (
-          <button
-            type="button"
-            disabled={busy || isFull}
-            className={primaryButtonClass}
-            onClick={() => void act('join')}
-          >
-            {isFull ? 'Group full' : busy ? 'Joining…' : 'Join group'}
-          </button>
-        )}
-        {isOwner && !editing && (
-          <button type="button" className={secondaryButtonClass} onClick={startEditing}>
-            Edit group
-          </button>
-        )}
-        {actionError && <p className="text-sm text-danger">{actionError}</p>}
-      </div>
+      {joined && isMember && !confirming && (
+        <p
+          ref={joinedNotice}
+          tabIndex={-1}
+          role="status"
+          className="mt-6 rounded-sm border border-success/50 bg-surface-raised p-3 text-sm"
+        >
+          You're in. Plan a session and say hello in the chat below.
+        </p>
+      )}
+
+      {confirming === 'leave' ? (
+        <div className="mt-6">
+          <ConfirmBox
+            message={
+              isOwner
+                ? group.memberCount > 1
+                  ? 'Leave this group? You own it, so ownership passes to another member.'
+                  : 'Leave this group? You are the last member, so the group closes.'
+                : 'Leave this group? You can join again later if a seat is free.'
+            }
+            confirmLabel="Leave group"
+            busy={busy}
+            onConfirm={() => void act('leave')}
+            onCancel={() => setConfirming(null)}
+          />
+        </div>
+      ) : (
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          {isMember ? (
+            <button
+              type="button"
+              className={secondaryButtonClass}
+              onClick={() => setConfirming('leave')}
+            >
+              Leave group…
+            </button>
+          ) : isFull ? (
+            <p className="rounded-sm border border-subtle px-3 py-2 text-sm text-content-muted">
+              This group is full.
+            </p>
+          ) : (
+            <>
+              <button
+                type="button"
+                disabled={busy}
+                className={primaryButtonClass}
+                onClick={() => void act('join')}
+              >
+                {busy ? 'Joining…' : 'Join group'}
+              </button>
+              <p className="text-sm text-content-muted">Members can schedule sessions and chat.</p>
+            </>
+          )}
+          {isOwner && !editing && (
+            <button type="button" className={secondaryButtonClass} onClick={startEditing}>
+              Edit group
+            </button>
+          )}
+        </div>
+      )}
+      {actionError && <p className="mt-3 text-sm text-danger">{actionError}</p>}
 
       <section className="mt-10">
         <h2 className="mb-3 text-xl font-semibold">Members</h2>
@@ -241,7 +370,7 @@ export function GroupDetail() {
                 )}
               </span>
               <span className="text-sm text-content-muted">
-                Joined {new Date(member.joinedAt).toLocaleDateString()}
+                Joined <span className="tabular-nums">{formatDate(member.joinedAt)}</span>
               </span>
             </li>
           ))}

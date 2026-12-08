@@ -61,7 +61,10 @@ export function Matches() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
       <h1 className="mb-2 text-3xl font-semibold">Matches</h1>
-      <p className="mb-6 text-content-muted">Open groups ranked for you, best first.</p>
+      <p className="mb-6 max-w-prose text-content-muted">
+        Open groups ranked for you, best first. Each score is out of 100: 50 if the group plays one
+        of your games, 20 if it is in your region and up to 30 for the hours you are both free.
+      </p>
 
       {error ? (
         <ErrorNotice error={error} onRetry={reload} />
@@ -78,7 +81,7 @@ export function Matches() {
       ) : (
         <ul className="flex flex-col gap-3">
           {data.matches.map((m) => (
-            <GroupCard key={m.groupId} group={m}>
+            <GroupCard key={m.groupId} group={m} linkState={{ match: m }}>
               <p className="text-sm">
                 <span className="font-semibold tabular-nums text-accent">{m.score} / 100</span>
                 <span className="text-content-muted"> · {matchReason(m)}</span>
