@@ -12,6 +12,37 @@ export const timezoneSchema = z.string().refine(
   { message: 'Use a valid IANA timezone.' },
 );
 
+/** The services a player can list on their profile, in the order the editor shows them. */
+export const CONNECTION_PROVIDERS = [
+  'steam',
+  'discord',
+  'riot',
+  'battlenet',
+  'epic',
+  'xbox',
+  'playstation',
+  'twitch',
+] as const;
+export const connectionProviderSchema = z.enum(CONNECTION_PROVIDERS);
+export type ConnectionProvider = z.infer<typeof connectionProviderSchema>;
+
+export const profileConnectionSchema = z
+  .object({
+    provider: connectionProviderSchema,
+    handle: z
+      .string()
+      .trim()
+      .min(1, 'Enter your name or ID on this service.')
+      .max(64, 'Use 64 characters or fewer.'),
+  })
+  .strict();
+export type ProfileConnection = z.infer<typeof profileConnectionSchema>;
+
+export const hexColorSchema = z
+  .string()
+  .regex(/^#[0-9A-Fa-f]{6}$/, 'Use a colour like #5B3FE0.')
+  .transform((value) => value.toUpperCase());
+
 export const profilePatchSchema = z
   .object({
     displayName: displayNameSchema.optional(),
@@ -22,6 +53,17 @@ export const profilePatchSchema = z
     languageId: z.number().int().positive().nullable().optional(),
     timezone: timezoneSchema.optional(),
     micAvailable: z.boolean().optional(),
+    bannerColor: hexColorSchema.nullable().optional(),
+    accentColor: hexColorSchema.nullable().optional(),
+    pronouns: z.string().trim().max(40, 'Use 40 characters or fewer.').nullable().optional(),
+    /** Replaces the whole list when present. */
+    connections: z
+      .array(profileConnectionSchema)
+      .max(CONNECTION_PROVIDERS.length)
+      .refine((list) => new Set(list.map((c) => c.provider)).size === list.length, {
+        message: 'List each service only once.',
+      })
+      .optional(),
   })
   .strict()
   .refine((body) => Object.keys(body).length > 0, {

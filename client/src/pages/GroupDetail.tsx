@@ -1,7 +1,9 @@
-import { useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useCallback, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { GROUP_MAX_MEMBERS, GROUP_MIN_MEMBERS } from '@faze/shared';
 
 import { ChatBox } from '../components/ChatBox.tsx';
+import { ProfileModal } from '../components/profile/ProfileModal.tsx';
 import { GroupStatusBadge } from '../components/GroupCard.tsx';
 import { SessionsBox } from '../components/SessionsBox.tsx';
 import {
@@ -20,6 +22,8 @@ import {
   Input,
   LinkButton,
   PageHeader,
+  ScoreBreakdown,
+  Select,
   Skeleton,
   SkeletonCard,
   SlotMeter,
@@ -33,6 +37,7 @@ import type {
   GroupMember,
   GroupRole,
   LeaveResult,
+  MatchCard,
 } from '../lib/types.ts';
 import { useApi } from '../lib/useApi.ts';
 
@@ -162,6 +167,15 @@ export function GroupDetail() {
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [editMaxMembers, setEditMaxMembers] = useState('');
+  // Set when the player opened this group from Matches: keeps the "why" in view.
+  const fromMatch = useLocation().state as { match?: MatchCard; reason?: string } | null;
+  // Shows "You're in." after a successful join, and moves focus to it.
+  // Which group, so the message does not follow the player to another group page.
+  const [joinedId, setJoinedId] = useState<number | null>(null);
+  // Focus the message when it mounts (after the reload that follows a join).
+  const focusOnMount = useCallback((el: HTMLDivElement | null) => el?.focus(), []);
+  /** The member whose profile is open in the modal. */
+  const [viewing, setViewing] = useState<string | null>(null);
   const [editError, setEditError] = useState<{ field: string | null; message: string } | null>(
     null,
   );
@@ -195,6 +209,7 @@ export function GroupDetail() {
   const isFull = group.openSlots === 0;
   const owner = group.members.find((m) => m.role === 'owner');
   const ownerName = owner?.displayName ?? group.ownerDisplayName;
+  const match = fromMatch?.match?.groupId === group.groupId ? fromMatch.match : null;
 
   /** POST /groups/:id/join or /leave. Returns the error message, if any. */
   async function act(action: 'join' | 'leave'): Promise<string | null> {
@@ -218,7 +233,9 @@ export function GroupDetail() {
 
   async function join() {
     setJoinError(null);
-    setJoinError(await act('join'));
+    const message = await act('join');
+    setJoinError(message);
+    setJoinedId(message === null ? Number(id) : null);
   }
 
   async function confirmLeave() {
@@ -360,11 +377,22 @@ export function GroupDetail() {
       />
       <ul className="flex flex-col divide-y divide-subtle">
         {group.members.map((member, index) => (
-          <li key={memberKey(member, index)} className="flex items-center gap-3 py-2.5">
+          <li
+            key={memberKey(member, index)}
+            className="relative -mx-2 flex items-center gap-3 rounded px-2 py-2.5 hover:bg-surface-overlay has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent"
+          >
             <Avatar name={member.displayName} size="sm" />
             <div className="min-w-0 flex-1">
               <p className="flex min-w-0 items-center gap-2">
-                <span className="truncate font-medium">{member.displayName}</span>
+                {/* The ::after stretches the button over the whole row, so the row is one click target. */}
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={() => setViewing(member.displayName)}
+                  className="truncate text-left font-medium after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
+                >
+                  {member.displayName}
+                </button>
                 {isMe(member) ? (
                   <span className="shrink-0 text-xs text-content-muted">(you)</span>
                 ) : null}
@@ -380,6 +408,7 @@ export function GroupDetail() {
           </li>
         ))}
       </ul>
+      {viewing ? <ProfileModal displayName={viewing} onClose={() => setViewing(null)} /> : null}
     </Card>
   );
 
@@ -394,12 +423,14 @@ export function GroupDetail() {
               <GameTile
                 title={group.gameTitle}
                 coverUrl={group.gameCoverUrl}
+                steamAppId={group.gameSteamAppId}
                 size="md"
                 className="sm:hidden"
               />
               <GameTile
                 title={group.gameTitle}
                 coverUrl={group.gameCoverUrl}
+                steamAppId={group.gameSteamAppId}
                 size="lg"
                 className="hidden sm:flex"
               />
@@ -448,6 +479,38 @@ export function GroupDetail() {
           </p>
         ) : null}
       </div>
+
+      {joinedId === group.groupId && isMember ? (
+        <div
+          ref={focusOnMount}
+          role="status"
+          tabIndex={-1}
+          className="mb-4 flex items-start gap-3 rounded border border-success/40 bg-success/10 px-4 py-3 focus:outline-none"
+        >
+          <Icon name="check" size={18} className="mt-0.5 shrink-0 text-success" />
+          <p className="text-sm">
+            <span className="font-semibold">You're in.</span>{' '}
+            <span className="text-content-muted">
+              Say hello in the chat below, then pick a time in Sessions.
+            </span>
+          </p>
+        </div>
+      ) : null}
+
+      {match && !isMember ? (
+        <section
+          aria-label="Why this group matches you"
+          className="mb-4 rounded border border-subtle bg-surface-raised px-4 py-3"
+        >
+          <p className="text-sm">
+            <span className="font-semibold tabular-nums text-accent">{match.score} / 100</span>
+            {fromMatch?.reason ? (
+              <span className="text-content-muted"> · {fromMatch.reason}</span>
+            ) : null}
+          </p>
+          <ScoreBreakdown match={match} className="mt-2 max-w-md" />
+        </section>
+      ) : null}
 
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-start">
         <div className="order-2 flex min-w-0 flex-col gap-4 lg:order-none lg:col-span-2">
@@ -549,20 +612,25 @@ export function GroupDetail() {
           </Field>
           <Field
             label="Maximum members"
-            hint="Between 2 and 10."
+            hint={`From ${Math.max(GROUP_MIN_MEMBERS, group.memberCount)} (the members already in) to ${GROUP_MAX_MEMBERS}.`}
             error={editError?.field === 'maxMembers' ? editError.message : undefined}
           >
             {(p) => (
-              <Input
+              <Select
                 {...p}
-                type="number"
-                min={2}
-                max={10}
-                inputMode="numeric"
-                className="tabular-nums sm:max-w-[8rem]"
+                wrapperClassName="sm:max-w-[8rem]"
+                className="tabular-nums"
                 value={editMaxMembers}
                 onChange={(e) => setEditMaxMembers(e.target.value)}
-              />
+              >
+                {Array.from({ length: GROUP_MAX_MEMBERS }, (_, i) => i + 1)
+                  .filter((n) => n >= Math.max(GROUP_MIN_MEMBERS, group.memberCount))
+                  .map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+              </Select>
             )}
           </Field>
           {editError && !editError.field ? (

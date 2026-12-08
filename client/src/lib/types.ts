@@ -9,7 +9,13 @@ export type Lookups = {
   tags: SluggedItem[];
 };
 
-export type Game = { id: number; title: string };
+export type Game = {
+  id: number;
+  title: string;
+  /** Real cover art from the RAWG enrichment; null for most games. */
+  coverUrl?: string | null;
+  steamAppId: number | null;
+};
 
 export type GroupRole = 'owner' | 'moderator' | 'member';
 
@@ -19,6 +25,7 @@ export type GroupCard = {
   gameId: number;
   gameTitle: string;
   gameCoverUrl: string | null;
+  gameSteamAppId: number | null;
   regionCode: string;
   ownerDisplayName: string;
   memberCount: number;

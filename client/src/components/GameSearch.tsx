@@ -108,7 +108,12 @@ export function GameSearch({
                 key={g.id}
                 className="flex min-w-0 items-center gap-3 rounded-sm border border-subtle bg-surface-sunken px-2.5 py-2"
               >
-                <GameTile title={g.title} size="sm" />
+                <GameTile
+                  title={g.title}
+                  coverUrl={g.coverUrl}
+                  steamAppId={g.steamAppId}
+                  size="sm"
+                />
                 <span className="min-w-0 flex-1 break-words text-base font-medium">{g.title}</span>
                 <Button
                   size="sm"

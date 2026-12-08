@@ -72,7 +72,13 @@ export function TopBar() {
             <UserMenu
               displayName={state.user.displayName}
               email={state.user.email}
-              onLogout={() => void logout()}
+              // A full load of the home page, even if the server call fails: it also
+              // drops every cached screen of the signed-out player.
+              onLogout={() =>
+                void logout()
+                  .catch(() => {})
+                  .finally(() => window.location.replace('/'))
+              }
             />
           ) : (
             <>

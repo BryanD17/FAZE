@@ -40,6 +40,8 @@ export function MatchRow({ match: m, rank, reason }: MatchRowProps) {
     <li>
       <Link
         to={`/groups/${m.groupId}`}
+        // The group page shows the score and its reason, so the "why" stays in view.
+        state={{ match: m, reason }}
         className={cx(
           'group relative grid items-center gap-x-3 gap-y-2.5 overflow-hidden rounded border border-subtle bg-surface-raised py-3 pl-4 pr-3 transition-colors hover:border-strong hover:bg-surface-overlay sm:gap-x-4 sm:pr-4',
           'grid-cols-[auto_auto_minmax(0,1fr)_auto] sm:grid-cols-[auto_auto_minmax(0,1fr)_15.5rem_auto] lg:grid-cols-[auto_auto_minmax(0,1fr)_16.5rem_auto]',
@@ -60,7 +62,13 @@ export function MatchRow({ match: m, rank, reason }: MatchRowProps) {
           <span className="sr-only">Rank </span>#{rank}
         </span>
 
-        <GameTile title={m.gameTitle} coverUrl={m.gameCoverUrl} size="md" className="relative" />
+        <GameTile
+          title={m.gameTitle}
+          coverUrl={m.gameCoverUrl}
+          steamAppId={m.gameSteamAppId}
+          size="md"
+          className="relative"
+        />
 
         <div className="relative flex min-w-0 flex-col gap-0.5">
           <p className="truncate text-sm text-content-muted">{m.gameTitle}</p>

@@ -16,6 +16,7 @@ export interface GroupCard {
   gameId: number;
   gameTitle: string;
   gameCoverUrl: string | null;
+  gameSteamAppId: number | null;
   regionCode: string | null;
   ownerDisplayName: string;
   memberCount: number;
@@ -57,6 +58,7 @@ interface CardRecord extends RowDataPacket {
   game_id: number;
   game_title: string;
   game_cover_url: string | null;
+  game_steam_appid: number | null;
   region_code: string | null;
   owner_display_name: string;
   member_count: number;
@@ -78,7 +80,8 @@ interface EditRecord extends RowDataPacket {
   status: string;
 }
 
-const CARD_COLUMNS = `g.group_id, g.title, g.game_id, g.game_title, g.game_cover_url, g.region_code,
+const CARD_COLUMNS = `g.group_id, g.title, g.game_id, g.game_title, g.game_cover_url, gx.steam_appid AS game_steam_appid,
+       g.region_code,
        g.owner_display_name, g.member_count, g.max_members, g.open_slots, g.platform_slugs,
        g.status, g.created_at`;
 
@@ -89,6 +92,7 @@ function toCard(r: CardRecord): GroupCard {
     gameId: r.game_id,
     gameTitle: r.game_title,
     gameCoverUrl: r.game_cover_url,
+    gameSteamAppId: r.game_steam_appid,
     regionCode: r.region_code,
     ownerDisplayName: r.owner_display_name,
     memberCount: r.member_count,
@@ -169,6 +173,7 @@ export async function listGroups(
   const [rows] = await db.query<CardRecord[]>(
     `SELECT ${CARD_COLUMNS}
        FROM v_group_card g
+       JOIN game gx ON gx.game_id = g.game_id
       WHERE ${conditions.join(' AND ')}
       ORDER BY g.created_at DESC, g.group_id DESC
       LIMIT :limit OFFSET :offset`,
@@ -182,6 +187,7 @@ export async function getGroup(groupId: number, db: Db = pool): Promise<GroupDet
   const [rows] = await db.query<DetailRecord[]>(
     `SELECT ${CARD_COLUMNS}, lg.description, l.iso_code AS language_code, r.name AS region_name
        FROM v_group_card g
+       JOIN game gx ON gx.game_id = g.game_id
        JOIN lfg_group lg        ON lg.group_id = g.group_id
        LEFT JOIN \`language\` l ON l.language_id = lg.language_id
        LEFT JOIN region r       ON r.region_id = g.region_id

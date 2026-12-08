@@ -105,9 +105,26 @@ S 90–100, A 70–89, B 50–69, C 25–49, D 0–24.
 `ErrorNotice`, `Dialog` + `ConfirmDialog`, `Icon` (inline SVG set, no new
 dependency), `Avatar` (initials, deterministic colour), `GameTile`,
 `TierBadge`, `ScoreRing`, `ScoreBreakdown`, `SlotMeter` (members / max),
-`StatTile`, `PageHeader`, `Tabs`.
+`StatTile`, `PageHeader`, `Tabs` (`keepMounted` keeps every panel mounted
+and hides the others, so an unsaved form survives a tab switch).
 
-App shell: `TopBar` (wordmark, tabs, user menu with log out), `MobileTabBar`
+`GameTile` art falls back in order: `coverUrl`, Steam's library cover, Steam's
+store header (both built in the browser from `steamAppId`, never stored), then
+the generated letter tile. `Avatar` also takes an image `src` (initials when
+it is missing or broken) and a `ringColor` for the profile card.
+
+Profile display (`client/src/components/profile/`): `ProfileCard` (banner,
+avatar with accent ring, name, pronouns, region, chips, about, main game,
+member since, connections) is the live preview and the left of
+`ProfileModal`. A connection row links out when the service has public
+pages, otherwise it has a Copy button. Handles are shown as typed and the
+card says they are not verified. `ProfileModal` is a `Dialog` with the card
+and `Tabs` for "Games" and "Groups in common". Service colours are brand
+data on the service tile only; player colours never become UI colours.
+
+App shell: `TopBar` (wordmark, tabs, user menu: a disclosure, not an ARIA
+menu, with Your profile, Edit how others see you, Database stats and Log out;
+log out returns to `/`), `MobileTabBar`
 (signed-in phones), `Footer`, styled 404.
 
 ## 5. Screens
@@ -155,7 +172,16 @@ counter), Weekly availability (timezone + grid, restyled, same behaviour and
 keyboard model). Sticky save bar with a "Saved" confirmation. Rail: Profile
 strength meter (region, a game, a platform, free time: computed on the
 client, each linked to its section) and Favourite games (list with tiles,
-remove, search to add; saved right away as today).
+remove, search to add; saved right away as today). A second tab, Display
+(`/profile?tab=display`), edits how others see the player: avatar address,
+banner and accent colours (named swatches plus hex), pronouns, about me with
+a counter, main game, mic, and connections, with its own sticky save bar and
+a live `ProfileCard` preview. Display fields never change match scores.
+
+Signed-in visitors to `/` go to `/matches`; Log in also lands on Matches.
+Member rows on a group page open that player's `ProfileModal`. Opening a
+group from Matches keeps its score, reason and breakdown above the page;
+joining shows a focused "You're in." status.
 
 **Stats (`/stats`).** `PageHeader`; five `StatTile`s; data-health card for
 member count drift (green "In sync" or amber "Needs attention" with the

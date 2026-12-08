@@ -16,7 +16,7 @@ export function Login() {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  if (state.status === 'signedIn') return <Navigate to="/profile" replace />;
+  if (state.status === 'signedIn') return <Navigate to="/matches" replace />;
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
