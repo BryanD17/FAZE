@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router-dom';
+import { AccountMenu } from './components/AccountMenu.tsx';
 import { AuthProvider, useAuth } from './lib/auth.tsx';
 import { GroupDetail } from './pages/GroupDetail.tsx';
 import { Groups } from './pages/Groups.tsx';
@@ -27,9 +28,9 @@ function navClass({ isActive }: { isActive: boolean }) {
 }
 
 function Header() {
-  const { state, logout } = useAuth();
+  const { state } = useAuth();
   return (
-    <header className="relative flex min-h-16 flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-subtle px-4 py-3 sm:px-6">
+    <header className="relative flex min-h-16 flex-wrap items-center gap-x-6 gap-y-2 border-b border-subtle px-4 py-3 sm:px-6">
       <a
         href="#main"
         className="sr-only rounded-sm bg-surface-raised px-3 py-2 focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-20"
@@ -39,11 +40,22 @@ function Header() {
       <NavLink
         to="/"
         aria-label="FAZE home"
-        className="font-display text-2xl font-bold tracking-tight"
+        className="order-1 font-display text-2xl font-bold tracking-tight"
       >
         FA<span className="text-accent">Z</span>E
       </NavLink>
-      <nav className="-mx-2 flex flex-wrap items-center gap-x-1 gap-y-1 sm:gap-x-3">
+      {/* Log out lives in the account menu: one step away, so a stray tap can't sign you out.
+          On a phone it stays on the logo's row and the page links wrap underneath. */}
+      {state.status === 'signedIn' && (
+        <div className="order-2 ml-auto sm:order-3 sm:ml-0 sm:border-l sm:border-subtle sm:pl-3">
+          <AccountMenu />
+        </div>
+      )}
+      <nav
+        className={`order-3 -mx-2 flex flex-wrap items-center gap-x-1 gap-y-1 sm:order-2 sm:ml-auto sm:w-auto sm:gap-x-3 ${
+          state.status === 'signedIn' ? 'w-full' : 'ml-auto'
+        }`}
+      >
         {/* Every app page needs a login, so a visitor sees only Log in and Register. */}
         {state.status === 'signedIn' &&
           appLinks.map((link) => (
@@ -51,15 +63,6 @@ function Header() {
               {link.label}
             </NavLink>
           ))}
-        {state.status === 'signedIn' && (
-          <button
-            type="button"
-            className={`${navItem} text-content-muted hover:text-content-primary`}
-            onClick={() => void logout()}
-          >
-            Log out
-          </button>
-        )}
         {state.status === 'signedOut' && (
           <>
             <NavLink to="/login" className={navClass}>

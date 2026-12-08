@@ -245,6 +245,7 @@ Platforms and play-style tags are real checkboxes drawn as 40px-tall chips: Hair
 
 - **Style:** text links in DM Sans, Mist by default, Bone White on hover, Violet Glow when active. Each link has 8px padding so it is about 40px tall on a phone.
 - **Wordmark:** "FA**Z**E" in Space Grotesk bold, with the Z in Violet Glow.
+- **Account menu:** at the far right, after a Hairline divider: the player's avatar and name (avatar only on phones, where it stays on the wordmark's row) with a chevron. It opens a Raised Navy panel showing name and email, "Your profile", "Edit how others see you", then Log out below a Hairline rule. Log out is never a top-level link, so a stray tap can't sign anyone out. It's a disclosure button (`aria-expanded`), and closes on Escape (focus goes back to the button), an outside click, tabbing away, or a page change.
 
 ### Game Initial Tile
 
