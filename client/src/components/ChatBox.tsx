@@ -1,16 +1,86 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError, messageOf } from '../lib/api.ts';
+import { useAuth } from '../lib/auth.tsx';
 import type { Message } from '../lib/types.ts';
-import { inputClass, primaryButtonClass } from './Field.tsx';
-import { ErrorNotice } from './LoadState.tsx';
+import {
+  Avatar,
+  Button,
+  Card,
+  CardHeader,
+  cx,
+  EmptyState,
+  ErrorNotice,
+  Icon,
+  Input,
+  Skeleton,
+} from './ui/index.ts';
 
 const POLL_MS = 5000;
+/** Within this many px of the bottom counts as "at the bottom". */
+const NEAR_BOTTOM_PX = 80;
+/** Consecutive messages from one sender within this gap share a header. */
+const GROUP_GAP_MS = 10 * 60 * 1000;
 
 function isMissingEndpoint(err: unknown) {
   return err instanceof ApiError && err.code === 'NOT_FOUND';
 }
 
+const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+const dayFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+
+function shortTime(date: Date) {
+  const today = new Date();
+  return date.toDateString() === today.toDateString()
+    ? timeFormat.format(date)
+    : `${dayFormat.format(date)}, ${timeFormat.format(date)}`;
+}
+
+type MessageGroup = { key: number; displayName: string; messages: Message[] };
+
+/** Groups consecutive messages by sender (a long pause starts a new group). */
+function groupMessages(messages: Message[]): MessageGroup[] {
+  const groups: MessageGroup[] = [];
+  for (const m of messages) {
+    const last = groups[groups.length - 1];
+    const previous = last?.messages[last.messages.length - 1];
+    if (
+      last &&
+      previous &&
+      last.displayName === m.displayName &&
+      new Date(m.createdAt).getTime() - new Date(previous.createdAt).getTime() < GROUP_GAP_MS
+    ) {
+      last.messages.push(m);
+    } else {
+      groups.push({ key: m.messageId, displayName: m.displayName, messages: [m] });
+    }
+  }
+  return groups;
+}
+
+function ChatSkeleton() {
+  return (
+    <div role="status" aria-busy="true" className="flex flex-col gap-4">
+      <span className="sr-only">Loading messages…</span>
+      {[false, true, false].map((own, i) => (
+        <div
+          key={i}
+          aria-hidden
+          className={cx('flex items-end gap-2.5', own && 'flex-row-reverse')}
+        >
+          <Skeleton className="h-8 w-8 shrink-0" rounded="full" />
+          <div className={cx('flex flex-col gap-1.5', own && 'items-end')}>
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-9" rounded="md" style={{ width: `${180 + i * 40}px` }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function ChatBox({ groupId }: { groupId: number }) {
+  const { state } = useAuth();
+  const myName = state.status === 'signedIn' ? state.user.displayName : null;
   const [messages, setMessages] = useState<Message[] | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -19,6 +89,11 @@ export function ChatBox({ groupId }: { groupId: number }) {
   const [sending, setSending] = useState(false);
   const mounted = useRef(true);
   const latestRequest = useRef(0);
+  const log = useRef<HTMLDivElement>(null);
+  // Whether the log was scrolled to (near) the bottom before the last update.
+  const atBottom = useRef(true);
+  const lastSeenId = useRef<number | null>(null);
+  const forceScroll = useRef(false);
 
   const load = useCallback(async () => {
     const request = ++latestRequest.current;
@@ -49,6 +124,28 @@ export function ChatBox({ groupId }: { groupId: number }) {
     return () => clearInterval(timer);
   }, [load, unavailable]);
 
+  // Scroll to the newest message on first load, and when a new one arrives
+  // while the reader was already at the bottom (or just sent one).
+  useLayoutEffect(() => {
+    const el = log.current;
+    if (!el || !messages) return;
+    const newest = messages.length ? messages[messages.length - 1]!.messageId : null;
+    const firstLoad = lastSeenId.current === null;
+    const changed = newest !== lastSeenId.current;
+    lastSeenId.current = newest ?? -1;
+    if (firstLoad || (changed && (atBottom.current || forceScroll.current))) {
+      el.scrollTop = el.scrollHeight;
+      atBottom.current = true;
+    }
+    forceScroll.current = false;
+  }, [messages]);
+
+  function onScroll() {
+    const el = log.current;
+    if (!el) return;
+    atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX;
+  }
+
   async function onSend(event: FormEvent) {
     event.preventDefault();
     const body = draft.trim();
@@ -58,6 +155,7 @@ export function ChatBox({ groupId }: { groupId: number }) {
     try {
       await api(`/groups/${groupId}/messages`, { method: 'POST', body: { body } });
       setDraft('');
+      forceScroll.current = true;
       await load();
     } catch (err) {
       if (isMissingEndpoint(err)) setUnavailable(true);
@@ -68,57 +166,126 @@ export function ChatBox({ groupId }: { groupId: number }) {
   }
 
   return (
-    <section className="mt-10">
-      <h2 className="mb-3 text-xl font-semibold">Chat</h2>
+    <Card as="section" aria-labelledby={`chat-${groupId}`} padding="none">
+      <CardHeader
+        title="Chat"
+        titleId={`chat-${groupId}`}
+        icon="message"
+        className="mb-0 border-b border-subtle px-4 py-3 sm:px-5"
+      />
       {unavailable ? (
-        <p className="text-content-muted">Chat is not available yet.</p>
+        <p className="px-4 py-6 text-content-muted sm:px-5">Chat is not available yet.</p>
       ) : (
         <>
           {loadError ? (
-            <div className="mb-3">
+            <div className="px-4 pt-4 sm:px-5">
               <ErrorNotice error={loadError} onRetry={() => void load()} />
             </div>
           ) : null}
-          <div className="mb-3 flex max-h-96 flex-col gap-2 overflow-y-auto rounded-sm border border-subtle bg-surface-raised p-3">
+          <div
+            ref={log}
+            onScroll={onScroll}
+            role="log"
+            aria-labelledby={`chat-${groupId}`}
+            tabIndex={0}
+            className="m-3 flex max-h-[24rem] min-h-[14rem] flex-col overflow-y-auto overscroll-contain rounded border border-subtle bg-surface-sunken p-3 sm:m-4 sm:max-h-[28rem] sm:p-4"
+          >
             {messages === null ? (
-              <p className="text-sm text-content-muted">
-                {loadError ? 'Messages could not be loaded.' : 'Loading…'}
-              </p>
+              loadError ? (
+                <p className="m-auto text-sm text-content-muted">Messages could not be loaded.</p>
+              ) : (
+                <ChatSkeleton />
+              )
             ) : messages.length === 0 ? (
-              <p className="text-sm text-content-muted">No messages yet. Say hello.</p>
+              <EmptyState icon="message" bare className="m-auto">
+                No messages yet. Say hello.
+              </EmptyState>
             ) : (
-              messages.map((m) => (
-                <div key={m.messageId}>
-                  <p className="text-sm">
-                    <span className="font-semibold">{m.displayName}</span>{' '}
-                    <span className="text-content-faint">
-                      {new Date(m.createdAt).toLocaleString()}
-                    </span>
-                  </p>
-                  <p className="whitespace-pre-line break-words">{m.body}</p>
-                </div>
-              ))
+              <ol className="mt-auto flex flex-col gap-4">
+                {groupMessages(messages).map((g) => {
+                  const own = myName !== null && g.displayName === myName;
+                  const first = new Date(g.messages[0]!.createdAt);
+                  return (
+                    <li
+                      key={g.key}
+                      className={cx('flex items-start gap-2.5', own && 'flex-row-reverse')}
+                    >
+                      <Avatar name={g.displayName} size="sm" className="mt-0.5" />
+                      <div
+                        className={cx(
+                          'flex min-w-0 max-w-[80%] flex-col gap-1',
+                          own ? 'items-end' : 'items-start',
+                        )}
+                      >
+                        <p
+                          className={cx(
+                            'flex items-baseline gap-2 text-xs',
+                            own && 'flex-row-reverse',
+                          )}
+                        >
+                          <span className="font-semibold text-content-primary">
+                            {g.displayName}
+                          </span>
+                          <time
+                            dateTime={first.toISOString()}
+                            title={first.toLocaleString()}
+                            className="tabular-nums text-content-faint"
+                          >
+                            {shortTime(first)}
+                          </time>
+                        </p>
+                        {g.messages.map((m) => (
+                          <p
+                            key={m.messageId}
+                            title={new Date(m.createdAt).toLocaleString()}
+                            className={cx(
+                              'whitespace-pre-line break-words rounded-lg px-3 py-2 text-base',
+                              own
+                                ? 'rounded-tr-xs bg-accent-soft text-content-primary'
+                                : 'rounded-tl-xs border border-subtle bg-surface-raised text-content-primary',
+                            )}
+                          >
+                            {m.body}
+                          </p>
+                        ))}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
             )}
           </div>
-          <form onSubmit={onSend} className="flex gap-2">
-            <input
+          <form onSubmit={onSend} className="flex gap-2 px-3 pb-3 sm:px-4 sm:pb-4">
+            <Input
               aria-label="Message"
               placeholder="Write a message"
-              className={inputClass}
+              wrapperClassName="min-w-0 flex-1"
+              className="min-w-0 flex-1"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
             />
-            <button
+            <Button
               type="submit"
-              disabled={sending || draft.trim() === ''}
-              className={primaryButtonClass}
+              variant="primary"
+              leadingIcon="send"
+              busy={sending}
+              busyLabel="Sending…"
+              disabled={draft.trim() === ''}
             >
-              {sending ? 'Sending…' : 'Send'}
-            </button>
+              Send
+            </Button>
           </form>
-          {sendError && <p className="mt-2 text-sm text-danger">{sendError}</p>}
+          {sendError ? (
+            <p
+              role="alert"
+              className="flex items-start gap-1.5 px-3 pb-3 text-sm text-danger sm:px-4 sm:pb-4"
+            >
+              <Icon name="alert" size={14} className="mt-0.5" />
+              <span>{sendError}</span>
+            </p>
+          ) : null}
         </>
       )}
-    </section>
+    </Card>
   );
 }
