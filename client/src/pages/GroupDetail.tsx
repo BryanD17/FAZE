@@ -370,7 +370,7 @@ export function GroupDetail() {
                   type="button"
                   onClick={() => setViewing(member.displayName)}
                   aria-haspopup="dialog"
-                  className="min-h-8 rounded-sm text-left font-medium underline decoration-subtle underline-offset-4 hover:decoration-accent"
+                  className="-mx-1.5 min-h-8 rounded-sm px-1.5 text-left font-medium underline decoration-subtle underline-offset-4 transition-colors duration-150 hover:bg-surface-overlay hover:decoration-accent focus-visible:bg-surface-overlay"
                 >
                   {member.displayName}
                 </button>
