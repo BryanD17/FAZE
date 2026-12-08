@@ -37,9 +37,10 @@ function Header() {
       >
         Skip to content
       </a>
+      {/* Signed in, "home" is your matches; the landing page is for visitors. */}
       <NavLink
-        to="/"
-        aria-label="FAZE home"
+        to={state.status === 'signedIn' ? '/matches' : '/'}
+        aria-label={state.status === 'signedIn' ? 'FAZE, your matches' : 'FAZE home'}
         className="order-1 font-display text-2xl font-bold tracking-tight"
       >
         FA<span className="text-accent">Z</span>E
@@ -88,6 +89,14 @@ function Header() {
   );
 }
 
+/** Visitors get the landing page; a signed-in player goes straight to their matches. */
+function HomeRoute() {
+  const { state } = useAuth();
+  if (state.status === 'loading') return null;
+  if (state.status === 'signedIn') return <Navigate to="/matches" replace />;
+  return <Home />;
+}
+
 function RequireAuth({ children }: { children: ReactNode }) {
   const { state } = useAuth();
   if (state.status === 'loading') return <p className="p-10 text-content-muted">Loading…</p>;
@@ -102,7 +111,7 @@ export function App() {
         <Header />
         <div id="main" tabIndex={-1} className="outline-none">
           <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={<HomeRoute />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route
