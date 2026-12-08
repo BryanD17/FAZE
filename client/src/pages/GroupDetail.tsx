@@ -363,14 +363,14 @@ export function GroupDetail() {
           {group.members.map((member) => (
             <li
               key={member.userId}
-              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-sm border border-subtle bg-surface-raised px-3 py-2"
+              className="group relative flex cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-sm border border-subtle bg-surface-raised px-3 py-2 transition-colors duration-150 hover:bg-surface-overlay has-[:focus-visible]:bg-surface-overlay has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent"
             >
               <span className="min-w-0 break-words">
                 <button
                   type="button"
                   onClick={() => setViewing(member.displayName)}
                   aria-haspopup="dialog"
-                  className="-mx-1.5 min-h-8 rounded-sm px-1.5 text-left font-medium underline decoration-subtle underline-offset-4 transition-colors duration-150 hover:bg-surface-overlay hover:decoration-accent focus-visible:bg-surface-overlay"
+                  className="min-h-8 text-left font-medium underline decoration-subtle underline-offset-4 outline-none after:absolute after:inset-0 after:rounded-sm after:content-[''] group-hover:decoration-accent"
                 >
                   {member.displayName}
                 </button>
