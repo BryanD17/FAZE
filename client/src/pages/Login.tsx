@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { loginRequestSchema } from '@faze/shared';
-import { Field, fieldErrors, inputClass, primaryButtonClass } from '../components/Field.tsx';
+import { AuthLayout, FormAlert, PasswordInput } from '../components/auth/AuthLayout.tsx';
+import { fieldErrors } from '../components/Field.tsx';
+import { Button, Field, Input } from '../components/ui/index.ts';
 import { messageOf } from '../lib/api.ts';
 import { useAuth } from '../lib/auth.tsx';
 
@@ -36,45 +38,57 @@ export function Login() {
   }
 
   return (
-    <main className="mx-auto max-w-md px-4 py-10">
-      <h1 className="mb-6 text-3xl font-semibold">Log in</h1>
+    <AuthLayout
+      title="Log in"
+      description="Welcome back. Your matches are waiting."
+      footer={
+        <>
+          New here?{' '}
+          <Link to="/register" className="font-medium text-accent hover:text-accent-hover">
+            Create an account
+          </Link>
+        </>
+      }
+    >
       {notice && (
-        <p className="mb-4 rounded-sm border border-subtle bg-surface-raised p-3 text-sm">
+        <FormAlert tone="info" className="mb-5">
           {notice}
-        </p>
+        </FormAlert>
       )}
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <Field label="Email" htmlFor="email" error={errors.email}>
-          <input
-            id="email"
-            type="email"
-            autoComplete="email"
-            className={inputClass}
-            value={values.email}
-            onChange={(e) => setValues((v) => ({ ...v, email: e.target.value }))}
-          />
+          {(p) => (
+            <Input
+              {...p}
+              type="email"
+              autoComplete="email"
+              value={values.email}
+              onChange={(e) => setValues((v) => ({ ...v, email: e.target.value }))}
+            />
+          )}
         </Field>
         <Field label="Password" htmlFor="password" error={errors.password}>
-          <input
-            id="password"
-            type="password"
-            autoComplete="current-password"
-            className={inputClass}
-            value={values.password}
-            onChange={(e) => setValues((v) => ({ ...v, password: e.target.value }))}
-          />
+          {(p) => (
+            <PasswordInput
+              {...p}
+              autoComplete="current-password"
+              value={values.password}
+              onChange={(e) => setValues((v) => ({ ...v, password: e.target.value }))}
+            />
+          )}
         </Field>
-        {formError && <p className="text-sm text-danger">{formError}</p>}
-        <button type="submit" disabled={submitting} className={primaryButtonClass}>
-          {submitting ? 'Logging in…' : 'Log in'}
-        </button>
+        {formError && <FormAlert tone="error">{formError}</FormAlert>}
+        <Button
+          type="submit"
+          variant="primary"
+          fullWidth
+          busy={submitting}
+          busyLabel="Logging in…"
+          className="mt-1"
+        >
+          Log in
+        </Button>
       </form>
-      <p className="mt-6 text-sm text-content-muted">
-        New here?{' '}
-        <Link to="/register" className="text-accent hover:text-accent-hover">
-          Create an account
-        </Link>
-      </p>
-    </main>
+    </AuthLayout>
   );
 }
