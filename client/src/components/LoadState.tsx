@@ -1,37 +1,25 @@
 import type { ReactNode } from 'react';
-import { messageOf } from '../lib/api.ts';
-import { secondaryButtonClass } from './Field.tsx';
+import { EmptyState } from './ui/EmptyState.tsx';
+import { ErrorNotice as UiErrorNotice } from './ui/ErrorNotice.tsx';
+import { SkeletonRows } from './ui/Skeleton.tsx';
 
-/**
- * The three non-happy states every page shows the same way: loading, empty
- * and error. Keeping them in one place means the wording and the "Try again"
- * button look identical on every screen.
+/*
+ * Legacy load-state helpers, kept so pages that have not moved to the UI kit
+ * yet still build. They delegate to `components/ui`: loading is a skeleton,
+ * empty is an `EmptyState`, error is the UI kit's `ErrorNotice`.
  */
 
+/** Loading placeholder (skeleton rows; `label` is read to screen readers). */
 export function Loading({ label = 'Loading…' }: { label?: string }) {
-  return (
-    <p role="status" aria-live="polite" className="text-content-muted">
-      {label}
-    </p>
-  );
+  return <SkeletonRows rows={3} label={label} />;
 }
 
+/** Empty data view with the given sentence. */
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="text-content-muted">{children}</p>;
+  return <EmptyState>{children}</EmptyState>;
 }
 
+/** Error message with an optional "Try again" button. */
 export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
-  return (
-    <div
-      role="alert"
-      className="flex flex-wrap items-center gap-3 rounded-sm border border-danger/40 bg-surface-raised p-3"
-    >
-      <p className="text-sm text-danger">{messageOf(error)}</p>
-      {onRetry && (
-        <button type="button" className={secondaryButtonClass} onClick={onRetry}>
-          Try again
-        </button>
-      )}
-    </div>
-  );
+  return <UiErrorNotice error={error} onRetry={onRetry} />;
 }
