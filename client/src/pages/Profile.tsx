@@ -13,6 +13,7 @@ import { AvailabilityGrid } from '../components/AvailabilityGrid.tsx';
 import { Tabs } from '../components/ProfileCard.tsx';
 import { ProfileDisplay } from './ProfileDisplay.tsx';
 import { GameSearch } from '../components/GameSearch.tsx';
+import { GameTile } from '../components/GroupCard.tsx';
 import { ErrorNotice, Loading } from '../components/LoadState.tsx';
 import { api, ApiError, messageOf } from '../lib/api.ts';
 import { cellsToSlots, slotsToCells, type Cells } from '../lib/availabilityGrid.ts';
@@ -226,7 +227,15 @@ function ProfileMatching() {
                 key={g.id}
                 className="flex items-center justify-between gap-3 rounded-sm border border-subtle bg-surface-raised px-3 py-2"
               >
-                <span className="min-w-0 break-words">{g.title}</span>
+                <span className="flex min-w-0 items-center gap-3">
+                  <GameTile
+                    title={g.title}
+                    steamAppId={g.steamAppId}
+                    coverUrl={g.coverUrl}
+                    size="h-10 w-10 text-lg"
+                  />
+                  <span className="min-w-0 break-words">{g.title}</span>
+                </span>
                 <button
                   type="button"
                   className={secondaryButtonClass}

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { GameInitial } from '../components/GroupCard.tsx';
+import { GameTile } from '../components/GroupCard.tsx';
 import { useAuth } from '../lib/auth.tsx';
 import { ScoreBreakdown } from './Matches.tsx';
 
@@ -34,7 +34,7 @@ function SampleMatch() {
     >
       <p className="mb-3 text-xs uppercase tracking-[3px] text-content-faint">Example match</p>
       <div className="flex gap-4">
-        <GameInitial title="Helldivers 2" />
+        <GameTile title="Helldivers 2" steamAppId={553850} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p className="truncate text-sm text-content-muted">HELLDIVERS™ 2</p>
           <p className="truncate text-lg font-semibold">Evening drops, Difficulty 7+</p>

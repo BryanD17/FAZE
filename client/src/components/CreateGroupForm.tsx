@@ -14,6 +14,7 @@ import {
   secondaryButtonClass,
 } from './Field.tsx';
 import { GameSearch } from './GameSearch.tsx';
+import { GameTile } from './GroupCard.tsx';
 
 const MEMBER_OPTIONS = Array.from(
   { length: GROUP_MAX_MEMBERS - GROUP_MIN_MEMBERS + 1 },
@@ -94,8 +95,16 @@ export function CreateGroupForm({ lookups, onCancel }: { lookups: Lookups; onCan
 
       <Field label="Game" error={errors.gameId}>
         {form.game ? (
-          <div className="flex items-center justify-between rounded-sm border border-subtle px-3 py-2">
-            {form.game.title}
+          <div className="flex items-center justify-between gap-3 rounded-sm border border-subtle px-3 py-2">
+            <span className="flex min-w-0 items-center gap-3">
+              <GameTile
+                title={form.game.title}
+                steamAppId={form.game.steamAppId}
+                coverUrl={form.game.coverUrl}
+                size="h-10 w-10 text-lg"
+              />
+              <span className="min-w-0 break-words">{form.game.title}</span>
+            </span>
             <button
               type="button"
               className={secondaryButtonClass}

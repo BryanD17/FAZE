@@ -147,7 +147,7 @@ A night-time palette: three navy steps, warm off-white text, and a single violet
 
 - **Midnight Navy** (#12162B): the page background and browser theme colour.
 - **Raised Navy** (#1B2040): cards, inputs, menus, the chat box and the availability grid.
-- **Overlay Navy** (#262C52): hover and pressed states on raised surfaces; the game-initial tile.
+- **Overlay Navy** (#262C52): hover and pressed states on raised surfaces; the game tile behind its art.
 - **Hairline** (#2E3458): every border and divider.
 - **Bone White** (#F4F3EE): primary text (16.1:1 on navy).
 - **Mist** (#BFC4DA): secondary text, inactive nav links, descriptions (10.3:1).
@@ -246,9 +246,9 @@ Platforms and play-style tags are real checkboxes drawn as 40px-tall chips: Hair
 - **Style:** text links in DM Sans, Mist by default, Bone White on hover, Violet Glow when active. Each link has 8px padding so it is about 40px tall on a phone.
 - **Wordmark:** "FA**Z**E" in Space Grotesk bold, with the Z in Violet Glow.
 
-### Game Initial Tile
+### Game Tile
 
-A 56px square in Overlay Navy with the game's first letter in Mist. It stands in for game cover art, which the dataset does not have.
+A fixed square (40px in lists, 48px in the profile modal, 56px on group cards, 80px on a group page) with 8px corners, a Hairline border and an Overlay Navy background behind the art, so nothing shifts while images load. The art is the game's RAWG cover when the enrichment found one, otherwise Steam's tall library cover (`library_600x900.jpg`), then Steam's wide store header (`header.jpg`, which older games have when they lack the tall one), all built in the browser from the game's Steam app ID and cropped to the square. Nothing is stored: `game.cover_url` stays reserved for RAWG. If no image loads, the tile falls back to the game's first letter in Mist. The tile is decorative (`aria-hidden`); the game title is always shown as text beside it.
 
 ### Match Card and Score Breakdown
 

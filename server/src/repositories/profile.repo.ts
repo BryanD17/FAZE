@@ -453,6 +453,7 @@ export interface CommonGroupRow {
   groupId: number;
   title: string;
   gameTitle: string;
+  gameSteamAppId: number | null;
 }
 
 /** Active groups both players are members of (FAZE's "mutual servers"). */
@@ -462,7 +463,7 @@ export async function groupsInCommon(
   db: Db = pool,
 ): Promise<CommonGroupRow[]> {
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT g.group_id, g.title, gm.title AS game_title
+    `SELECT g.group_id, g.title, gm.title AS game_title, gm.steam_appid AS game_steam_appid
        FROM group_member a
        JOIN group_member b
          ON b.group_id = a.group_id AND b.user_id = :otherId AND b.state = 'active'
@@ -477,5 +478,6 @@ export async function groupsInCommon(
     groupId: r.group_id as number,
     title: r.title as string,
     gameTitle: r.game_title as string,
+    gameSteamAppId: (r.game_steam_appid as number | null) ?? null,
   }));
 }

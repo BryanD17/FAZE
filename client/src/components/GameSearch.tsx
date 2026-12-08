@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent } from 'react';
 import { api, messageOf } from '../lib/api.ts';
 import type { Game } from '../lib/types.ts';
 import { inputClass, secondaryButtonClass } from './Field.tsx';
+import { GameTile } from './GroupCard.tsx';
 
 const RESULT_LIMIT = 10;
 
@@ -87,7 +88,15 @@ export function GameSearch({
             const picked = isPicked(g);
             return (
               <li key={g.id} className="flex items-center justify-between gap-3 px-3 py-1">
-                <span className="min-w-0 break-words">{g.title}</span>
+                <span className="flex min-w-0 items-center gap-3">
+                  <GameTile
+                    title={g.title}
+                    steamAppId={g.steamAppId}
+                    coverUrl={g.coverUrl}
+                    size="h-10 w-10 text-lg"
+                  />
+                  <span className="min-w-0 break-words">{g.title}</span>
+                </span>
                 <button
                   type="button"
                   disabled={picked}
