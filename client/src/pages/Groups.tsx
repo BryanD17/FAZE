@@ -133,7 +133,7 @@ export function Groups() {
         className="!mb-5"
       />
 
-      <div className="z-30 -mx-4 mb-5 border-b border-subtle bg-surface/90 px-4 pb-4 pt-1 backdrop-blur supports-[backdrop-filter]:bg-surface/80 sm:sticky sm:top-14 sm:-mx-6 sm:px-6 sm:py-3">
+      <div className="z-30 -mx-4 mb-5 border-b border-subtle bg-surface px-4 pb-4 pt-1 sm:sticky sm:top-14 sm:-mx-6 sm:px-6 sm:py-3">
         <div
           role="group"
           aria-label="Filters"
@@ -194,7 +194,11 @@ export function Groups() {
         <EmptyState
           icon={filtered ? 'filter' : 'users'}
           action={
-            filtered ? (
+            page > 1 ? (
+              <Button variant="secondary" leadingIcon="chevron-left" onClick={() => goToPage(1)}>
+                Back to first page
+              </Button>
+            ) : filtered ? (
               <Button variant="secondary" leadingIcon="x" onClick={clearFilters}>
                 Clear filters
               </Button>
@@ -205,9 +209,11 @@ export function Groups() {
             ) : null
           }
         >
-          {filtered
-            ? 'No groups match these filters yet. Try “Any” on one of them, or create a group.'
-            : 'No open groups yet. Be the first: press “Create group”.'}
+          {page > 1
+            ? 'There are no more groups on this page.'
+            : filtered
+              ? 'No groups match these filters yet. Try “Any” on one of them, or create a group.'
+              : 'No open groups yet. Be the first: press “Create group”.'}
         </EmptyState>
       ) : (
         <ul aria-label="Groups" className="grid grid-cols-1 gap-3 md:grid-cols-2">

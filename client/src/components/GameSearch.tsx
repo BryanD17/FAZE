@@ -113,9 +113,12 @@ export function GameSearch({
                 <Button
                   size="sm"
                   variant="secondary"
-                  disabled={picked}
+                  // aria-disabled (not disabled) so focus stays on the button after picking.
+                  aria-disabled={picked || undefined}
                   leadingIcon={picked ? 'check' : 'plus'}
-                  onClick={() => onPick(g)}
+                  onClick={() => {
+                    if (!picked) onPick(g);
+                  }}
                 >
                   {picked ? pickedLabel : pickLabel}
                 </Button>

@@ -219,11 +219,11 @@ export function ChatBox({ groupId }: { groupId: number }) {
                       >
                         <p
                           className={cx(
-                            'flex items-baseline gap-2 text-xs',
+                            'flex max-w-full items-baseline gap-2 text-xs',
                             own && 'flex-row-reverse',
                           )}
                         >
-                          <span className="font-semibold text-content-primary">
+                          <span className="min-w-0 truncate font-semibold text-content-primary">
                             {g.displayName}
                           </span>
                           <time
@@ -239,7 +239,8 @@ export function ChatBox({ groupId }: { groupId: number }) {
                             key={m.messageId}
                             title={new Date(m.createdAt).toLocaleString()}
                             className={cx(
-                              'whitespace-pre-line break-words rounded-lg px-3 py-2 text-base',
+                              // overflow-wrap:anywhere (not break-words) so a long unbroken word also shrinks the flex item
+                              'max-w-full whitespace-pre-line rounded-lg px-3 py-2 text-base [overflow-wrap:anywhere]',
                               own
                                 ? 'rounded-tr-xs bg-accent-soft text-content-primary'
                                 : 'rounded-tl-xs border border-subtle bg-surface-raised text-content-primary',

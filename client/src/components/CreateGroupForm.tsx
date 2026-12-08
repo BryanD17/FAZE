@@ -1,10 +1,10 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createGroupSchema, GROUP_MAX_MEMBERS, GROUP_MIN_MEMBERS } from '@faze/shared';
 import { api, ApiError, messageOf } from '../lib/api.ts';
 import { toggle } from '../lib/list.ts';
 import type { Game, GroupDetail, Lookups } from '../lib/types.ts';
-import { fieldErrors } from './Field.tsx';
+import { fieldErrors } from '../lib/form.ts';
 import { GameSearch } from './GameSearch.tsx';
 import {
   Button,
@@ -43,6 +43,17 @@ const EMPTY_FORM: Form = {
   platformIds: [],
 };
 
+/** Fields that have an error slot in the form; any other server error goes to the banner. */
+const FIELDS = new Set([
+  'gameId',
+  'title',
+  'description',
+  'regionId',
+  'languageId',
+  'maxMembers',
+  'platformIds',
+]);
+
 function idOrUndefined(value: string) {
   return value === '' ? undefined : Number(value);
 }
@@ -69,9 +80,35 @@ export function CreateGroupForm({ lookups, onCancel }: { lookups: Lookups; onCan
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const submitButton = useRef<HTMLButtonElement>(null);
+  const formElement = useRef<HTMLFormElement>(null);
+  const changeButton = useRef<HTMLButtonElement>(null);
 
+  /** Updates fields and drops the errors shown for them (they no longer apply). */
   function change(patch: Partial<Form>) {
     setForm((f) => ({ ...f, ...patch }));
+    setErrors((current) => {
+      const stale = Object.keys(patch).map((key) => (key === 'game' ? 'gameId' : key));
+      if (!stale.some((key) => key in current)) return current;
+      return Object.fromEntries(Object.entries(current).filter(([key]) => !stale.includes(key)));
+    });
+  }
+
+  /** Focuses an element that the next render creates (the control that held focus is gone). */
+  function focusSoon(find: () => HTMLElement | null | undefined) {
+    requestAnimationFrame(() => find()?.focus());
+  }
+
+  /** Moves focus to the first field with an error (the game search for a missing game). */
+  function focusFirstError(gameMissing: boolean) {
+    requestAnimationFrame(() => {
+      const root = formElement.current;
+      if (!root) return;
+      const target = gameMissing
+        ? root.querySelector<HTMLElement>('input')
+        : root.querySelector<HTMLElement>('[aria-invalid="true"]');
+      target?.focus();
+    });
   }
 
   async function onSubmit(event: FormEvent) {
@@ -87,7 +124,9 @@ export function CreateGroupForm({ lookups, onCancel }: { lookups: Lookups; onCan
       platformIds: form.platformIds,
     });
     if (!parsed.success) {
-      setErrors(fieldErrors(parsed.error));
+      const found = fieldErrors(parsed.error);
+      setErrors(found);
+      focusFirstError('gameId' in found);
       return;
     }
     setErrors({});
@@ -96,9 +135,15 @@ export function CreateGroupForm({ lookups, onCancel }: { lookups: Lookups; onCan
       const group = await api<GroupDetail>('/groups', { method: 'POST', body: parsed.data });
       navigate(`/groups/${group.groupId}`);
     } catch (err) {
-      if (err instanceof ApiError && err.field) setErrors({ [err.field]: err.message });
+      const field =
+        err instanceof ApiError && err.field && FIELDS.has(err.field) ? err.field : null;
+      if (field) setErrors({ [field]: messageOf(err) });
       else setFormError(messageOf(err));
       setSubmitting(false);
+      // The disabled submit button dropped focus; give it to the failing field,
+      // or back to the button, so Escape and Tab keep working.
+      if (field) focusFirstError(field === 'gameId');
+      else requestAnimationFrame(() => submitButton.current?.focus());
     }
   }
 
@@ -116,6 +161,7 @@ export function CreateGroupForm({ lookups, onCancel }: { lookups: Lookups; onCan
             Cancel
           </Button>
           <Button
+            ref={submitButton}
             type="submit"
             form={formId}
             variant="primary"
@@ -127,7 +173,13 @@ export function CreateGroupForm({ lookups, onCancel }: { lookups: Lookups; onCan
         </>
       }
     >
-      <form id={formId} onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+      <form
+        ref={formElement}
+        id={formId}
+        onSubmit={onSubmit}
+        noValidate
+        className="flex flex-col gap-5"
+      >
         <fieldset
           className="flex min-w-0 flex-col gap-1.5"
           aria-describedby={errors.gameId ? gameErrorId : undefined}
@@ -137,7 +189,15 @@ export function CreateGroupForm({ lookups, onCancel }: { lookups: Lookups; onCan
             <div className="flex min-w-0 items-center gap-3 rounded-sm border border-strong bg-surface-sunken px-2.5 py-2">
               <GameTile title={form.game.title} size="sm" />
               <span className="min-w-0 flex-1 break-words font-medium">{form.game.title}</span>
-              <Button size="sm" variant="secondary" onClick={() => change({ game: null })}>
+              <Button
+                ref={changeButton}
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  change({ game: null });
+                  focusSoon(() => formElement.current?.querySelector('input'));
+                }}
+              >
                 Change
               </Button>
             </div>
@@ -145,7 +205,10 @@ export function CreateGroupForm({ lookups, onCancel }: { lookups: Lookups; onCan
             <GameSearch
               multiplayerOnly
               pickLabel="Choose"
-              onPick={(game) => change({ game })}
+              onPick={(game) => {
+                change({ game });
+                focusSoon(() => changeButton.current);
+              }}
               isPicked={() => false}
             />
           )}

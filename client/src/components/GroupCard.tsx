@@ -1,29 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { initialOf, tileGradient } from '../lib/color.ts';
+import { platformName } from '../lib/platforms.ts';
 import type { GroupCard as GroupCardData } from '../lib/types.ts';
 import { Avatar, Badge, GameTile, Icon, SlotMeter } from './ui/index.ts';
-
-/**
- * Legacy square game initial (`size` is a Tailwind size class string). Kept
- * for pages not yet on the UI kit; new code uses `GameTile`.
- */
-export function GameInitial({ title, size = 'h-14 w-14' }: { title: string; size?: string }) {
-  return (
-    <div
-      aria-hidden
-      className={`${size} flex shrink-0 select-none items-center justify-center rounded-sm border border-content-primary/10 text-2xl font-bold text-content-on-accent`}
-      style={{ backgroundImage: tileGradient(title) }}
-    >
-      {initialOf(title)}
-    </div>
-  );
-}
-
-/** "3 / 5" member count text. */
-export function memberCountLabel(group: Pick<GroupCardData, 'memberCount' | 'maxMembers'>) {
-  return `${group.memberCount} / ${group.maxMembers}`;
-}
 
 /** "Open" (success) or "Full" (warn) status badge for a group. */
 export function GroupStatusBadge({
@@ -54,7 +33,7 @@ export function GroupCard({ group, children }: { group: GroupCardData; children?
     <li className="flex min-w-0">
       <Link
         to={`/groups/${group.groupId}`}
-        className="group flex w-full min-w-0 flex-col rounded border border-subtle bg-surface-raised transition-colors hover:border-strong hover:bg-surface-overlay"
+        className="group flex w-full min-w-0 scroll-mt-40 flex-col rounded border border-subtle bg-surface-raised transition-colors hover:border-strong hover:bg-surface-overlay"
       >
         <div className="flex min-w-0 gap-3.5 p-4 pb-3">
           <GameTile title={group.gameTitle} coverUrl={group.gameCoverUrl} size="md" />
@@ -74,7 +53,7 @@ export function GroupCard({ group, children }: { group: GroupCardData; children?
             {group.regionCode}
           </Badge>
           {group.platforms.map((platform) => (
-            <Badge key={platform}>{platform}</Badge>
+            <Badge key={platform}>{platformName(platform)}</Badge>
           ))}
         </div>
 
