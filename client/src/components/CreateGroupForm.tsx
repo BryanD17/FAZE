@@ -187,7 +187,12 @@ export function CreateGroupForm({ lookups, onCancel }: { lookups: Lookups; onCan
           <legend className="mb-1.5 text-sm font-medium text-content-primary">Game</legend>
           {form.game ? (
             <div className="flex min-w-0 items-center gap-3 rounded-sm border border-strong bg-surface-sunken px-2.5 py-2">
-              <GameTile title={form.game.title} size="sm" />
+              <GameTile
+                title={form.game.title}
+                coverUrl={form.game.coverUrl}
+                steamAppId={form.game.steamAppId}
+                size="sm"
+              />
               <span className="min-w-0 flex-1 break-words font-medium">{form.game.title}</span>
               <Button
                 ref={changeButton}

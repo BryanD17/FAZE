@@ -49,7 +49,7 @@ export function FavouriteGames({
               key={g.id}
               className="flex items-center gap-3 rounded-sm px-1 py-1.5 transition-colors hover:bg-surface-overlay"
             >
-              <GameTile title={g.title} coverUrl={g.coverUrl} size="sm" />
+              <GameTile title={g.title} coverUrl={g.coverUrl} steamAppId={g.steamAppId} size="sm" />
               <span className="min-w-0 flex-1 break-words text-sm font-medium">{g.title}</span>
               <Button
                 variant="ghost"

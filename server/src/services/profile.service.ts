@@ -18,12 +18,15 @@ import {
   deleteUserGame,
   getAvailability,
   getCompletenessCounts,
+  getConnections,
   getProfile,
+  groupsInCommon,
   getProfileByDisplayName,
   hasUserGame,
   patchProfile,
   patchUserGame,
   replaceAvailability,
+  replaceConnections,
   replacePlatforms,
   replaceTags,
   setPrimaryGame,
@@ -71,12 +74,18 @@ export const profileService = {
       throw new AppError(ErrorCode.NOT_FOUND, 404, 'Profile not found.');
     }
 
-    return profile;
+    return { ...profile, connections: await getConnections(userId) };
   },
 
   async update(userId: number, input: ProfilePatch) {
+    const { connections, ...fields } = input;
+
     try {
-      await patchProfile(userId, input);
+      // One transaction, so the profile fields and the connection list change together.
+      await withTransaction(async (conn) => {
+        await patchProfile(userId, fields, conn);
+        if (connections) await replaceConnections(userId, connections, conn);
+      });
     } catch (error) {
       mapDuplicate(error);
     }
@@ -237,6 +246,16 @@ export const profileService = {
       displayName: profile.displayName,
       bio: profile.bio,
       avatarUrl: profile.avatarUrl,
+      bannerColor: profile.bannerColor,
+      accentColor: profile.accentColor,
+      pronouns: profile.pronouns,
+      memberSince: profile.memberSince,
+      connections: await getConnections(profile.userId),
+      games: await userGames(profile.userId),
+      groupsInCommon:
+        viewerId !== null && viewerId !== profile.userId
+          ? await groupsInCommon(viewerId, profile.userId)
+          : [],
       ageBracket: ageBracket(profile.birthYear),
       regionCode: profile.regionCode,
       languageCode: profile.languageCode,

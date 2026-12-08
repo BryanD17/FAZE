@@ -30,6 +30,11 @@ export type TabsProps<Id extends string = string> = {
   className?: string;
   /** Classes for the panel wrapper. */
   panelClassName?: string;
+  /**
+   * Keep every panel mounted and hide the unselected ones, so state inside a
+   * panel (an unsaved form) survives switching tabs. Default false.
+   */
+  keepMounted?: boolean;
 };
 
 /**
@@ -45,6 +50,7 @@ export function Tabs<Id extends string = string>({
   variant = 'underline',
   className,
   panelClassName,
+  keepMounted = false,
 }: TabsProps<Id>) {
   const base = useId();
   const refs = useRef(new Map<Id, HTMLButtonElement>());
@@ -127,17 +133,21 @@ export function Tabs<Id extends string = string>({
           );
         })}
       </div>
-      {selected && selected.panel !== undefined ? (
-        <div
-          role="tabpanel"
-          id={panelId(selected.id)}
-          aria-labelledby={tabId(selected.id)}
-          tabIndex={0}
-          className={cx('pt-4 focus-visible:ring-offset-0', panelClassName)}
-        >
-          {selected.panel}
-        </div>
-      ) : null}
+      {items
+        .filter((tab) => tab.panel !== undefined && (keepMounted || tab.id === selected?.id))
+        .map((tab) => (
+          <div
+            key={tab.id}
+            role="tabpanel"
+            id={panelId(tab.id)}
+            aria-labelledby={tabId(tab.id)}
+            hidden={tab.id !== selected?.id}
+            tabIndex={0}
+            className={cx('pt-4 focus-visible:ring-offset-0', panelClassName)}
+          >
+            {tab.panel}
+          </div>
+        ))}
     </div>
   );
 }

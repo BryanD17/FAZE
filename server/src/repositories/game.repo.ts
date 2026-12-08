@@ -7,6 +7,8 @@ export interface GameResult {
   id: number;
   title: string;
   coverUrl: string | null;
+  /** Steam app ID; the client builds the cover image URL from it. Never stored as cover_url. */
+  steamAppId: number | null;
   releaseYear: number | null;
   genres: string[];
 }
@@ -15,6 +17,7 @@ interface GameRecord extends RowDataPacket {
   game_id: number;
   title: string;
   cover_url: string | null;
+  steam_appid: number | null;
   release_year: number | null;
   genres: string | null;
   score?: number;
@@ -24,6 +27,7 @@ const mapGame = (r: GameRecord): GameResult => ({
   id: r.game_id,
   title: r.title,
   coverUrl: r.cover_url,
+  steamAppId: r.steam_appid,
   releaseYear: r.release_year,
   genres: r.genres ? r.genres.split(',') : [],
 });
@@ -49,6 +53,7 @@ export async function searchGamesFulltext(
        g.game_id,
        g.title,
        g.cover_url,
+       g.steam_appid,
        YEAR(g.release_date) AS release_year,
        (
          SELECT GROUP_CONCAT(ge.name ORDER BY ge.name SEPARATOR ',')
@@ -108,6 +113,7 @@ export async function searchGamesPrefix(
        g.game_id,
        g.title,
        g.cover_url,
+       g.steam_appid,
        YEAR(g.release_date) AS release_year,
        (
          SELECT GROUP_CONCAT(ge.name ORDER BY ge.name SEPARATOR ',')
@@ -153,6 +159,7 @@ export async function popularGames(limit = 20): Promise<GameResult[]> {
        v.game_id,
        v.title,
        g.cover_url,
+       g.steam_appid,
        YEAR(g.release_date) AS release_year,
        (
          SELECT GROUP_CONCAT(ge.name ORDER BY ge.name SEPARATOR ',')
@@ -194,6 +201,7 @@ export async function userGames(userId: number): Promise<UserGameResult[]> {
        g.game_id,
        g.title,
        g.cover_url,
+       g.steam_appid,
        YEAR(g.release_date) AS release_year,
        (
          SELECT GROUP_CONCAT(ge.name ORDER BY ge.name SEPARATOR ',')

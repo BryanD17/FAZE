@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { availabilitySetSchema, displayNameSchema, type LocalAvailabilitySlot } from '@faze/shared';
 import { AvailabilityGrid } from '../components/AvailabilityGrid.tsx';
 import { FavouriteGames, type FavouriteGame } from '../components/profile/FavouriteGames.tsx';
 import { ProfileStrength } from '../components/profile/ProfileStrength.tsx';
+import { ProfileDisplay } from './ProfileDisplay.tsx';
 import {
   Button,
   Card,
@@ -15,6 +17,7 @@ import {
   PageHeader,
   Select,
   Skeleton,
+  Tabs,
   type IconName,
 } from '../components/ui/index.ts';
 import { api, ApiError, messageOf } from '../lib/api.ts';
@@ -77,7 +80,8 @@ const SECTION = {
   games: 'profile-games',
 } as const;
 
-export function Profile() {
+/** The facts the match score reads: identity, platforms, play style, games and free time. */
+function MatchingTab() {
   const [lookups, setLookups] = useState<Lookups | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [baseline, setBaseline] = useState<string | null>(null);
@@ -137,7 +141,7 @@ export function Profile() {
   useEffect(() => {
     if (errorCount === 0) return;
     const target = document.querySelector<HTMLElement>(
-      'main [aria-invalid="true"], main [data-section-error]',
+      'main [role="tabpanel"]:not([hidden]) :is([aria-invalid="true"], [data-section-error])',
     );
     if (!target) return;
     target.scrollIntoView({ block: 'center' });
@@ -146,16 +150,16 @@ export function Profile() {
 
   if (loadError) {
     return (
-      <Shell>
+      <>
         <ErrorNotice error={loadError} onRetry={() => setLoadAttempt((n) => n + 1)} />
-      </Shell>
+      </>
     );
   }
   if (!lookups || !form) {
     return (
-      <Shell>
+      <>
         <ProfileSkeleton />
-      </Shell>
+      </>
     );
   }
 
@@ -258,7 +262,7 @@ export function Profile() {
   ];
 
   return (
-    <Shell>
+    <>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <form onSubmit={onSave} noValidate className="flex min-w-0 flex-col gap-4">
           <SectionCard id={SECTION.identity} legend="Identity" icon="user">
@@ -454,7 +458,7 @@ export function Profile() {
           />
         </aside>
       </div>
-    </Shell>
+    </>
   );
 }
 
@@ -500,15 +504,45 @@ function SectionCard({
   );
 }
 
-function Shell({ children }: { children: ReactNode }) {
+type ProfileTab = 'matching' | 'display';
+
+/**
+ * Two tabs: Matching (what the score reads) and Display (how others see you).
+ * Both stay mounted so unsaved edits survive a switch; `?tab=display` opens the second.
+ */
+export function Profile() {
+  const [params, setParams] = useSearchParams();
+  const tab: ProfileTab = params.get('tab') === 'display' ? 'display' : 'matching';
+
   return (
     <main className="mx-auto w-full max-w-content px-4 py-8 sm:px-6">
       <PageHeader
         icon="user"
         title="Your profile"
-        description="Your games, region and free time decide which groups you match."
+        description={
+          tab === 'display'
+            ? 'How other players see you. None of this changes your match scores.'
+            : 'Your games, region and free time decide which groups you match.'
+        }
       />
-      {children}
+      <Tabs
+        label="Profile sections"
+        value={tab}
+        onChange={(next) =>
+          setParams(next === 'display' ? { tab: 'display' } : {}, { replace: true })
+        }
+        keepMounted
+        panelClassName="pt-6"
+        items={[
+          { id: 'matching', label: 'Matching', icon: 'target', panel: <MatchingTab /> },
+          {
+            id: 'display',
+            label: 'Display',
+            icon: 'user',
+            panel: <ProfileDisplay active={tab === 'display'} />,
+          },
+        ]}
+      />
     </main>
   );
 }
