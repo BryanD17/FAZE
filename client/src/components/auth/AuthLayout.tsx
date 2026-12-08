@@ -16,7 +16,7 @@ export type AuthLayoutProps = {
 /** Centred auth card on the washed background, with the wordmark above it. */
 export function AuthLayout({ title, description, children, footer }: AuthLayoutProps) {
   return (
-    <main className="wash flex min-h-[calc(100vh-3.5rem)] justify-center px-4 py-10 sm:items-center sm:py-16">
+    <main className="wash flex min-h-[calc(100svh-3.5rem-8.6rem)] justify-center sm:min-h-[calc(100svh-3.5rem-5.6rem)] px-4 py-10 sm:items-center sm:py-16">
       <div className="flex w-full max-w-[420px] flex-col items-center">
         <Wordmark className="mb-6 text-3xl" />
         <div className="w-full rounded-lg border border-subtle bg-surface-raised p-5 shadow-overlay sm:p-8">

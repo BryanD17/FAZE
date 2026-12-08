@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { loginRequestSchema } from '@faze/shared';
 import { AuthLayout, FormAlert, PasswordInput } from '../components/auth/AuthLayout.tsx';
-import { fieldErrors } from '../components/Field.tsx';
+import { fieldErrors, focusField } from '../lib/form.ts';
 import { Button, Field, Input } from '../components/ui/index.ts';
 import { messageOf } from '../lib/api.ts';
 import { useAuth } from '../lib/auth.tsx';
@@ -23,7 +23,9 @@ export function Login() {
     setFormError(null);
     const parsed = loginRequestSchema.safeParse(values);
     if (!parsed.success) {
-      setErrors(fieldErrors(parsed.error));
+      const found = fieldErrors(parsed.error);
+      setErrors(found);
+      focusField(Object.keys(found)[0] ?? 'email');
       return;
     }
     setErrors({});

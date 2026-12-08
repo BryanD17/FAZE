@@ -2,8 +2,13 @@ import type { Game } from '../../lib/types.ts';
 import { GameSearch } from '../GameSearch.tsx';
 import { Button, Card, CardHeader, GameTile } from '../ui/index.ts';
 
-/** The API also sends a cover URL with each favourite game; it is optional here. */
-export type FavouriteGame = Game & { coverUrl?: string | null };
+/**
+ * A favourite game as GET and POST /profile/me/games return it. The API also
+ * sends release year, genres, rank and goal, which this screen does not read,
+ * so only the fields it uses are typed. `coverUrl` is always present, and
+ * `null` for most of the catalogue.
+ */
+export type FavouriteGame = Game & { coverUrl: string | null };
 
 export type FavouriteGamesProps = {
   id: string;

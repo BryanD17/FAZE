@@ -5,7 +5,8 @@ import { Card, CardHeader, cx, LinkButton, SCORE_PARTS, TierBadge } from '../ui/
 const PART_HELP: Record<(typeof SCORE_PARTS)[number]['key'], string> = {
   game: 'The group plays one of your favourite games.',
   region: 'The group is in your region.',
-  freeTime: 'Hours your weekly free time overlaps the group’s.',
+  freeTime:
+    'Hours your weekly free time overlaps the group’s members. 10 hours or more earns all 30.',
 };
 
 /** Right-rail card: the three score parts and the tier legend. */

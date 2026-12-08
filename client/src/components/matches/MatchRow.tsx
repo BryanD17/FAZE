@@ -108,11 +108,10 @@ export function MatchRow({ match: m, rank, reason }: MatchRowProps) {
         <div className="relative mr-1 self-center">
           <ScoreRing score={m.score} size="sm" className="sm:hidden" />
           <ScoreRing score={m.score} size="md" className="hidden sm:inline-flex" />
-          <TierBadge
-            tier={tier}
-            size="sm"
-            className="absolute -bottom-1 -right-1.5 rounded-xs ring-2 ring-surface-raised"
-          />
+          {/* The ring's accessible name already says the tier; hide the badge's copy. */}
+          <span aria-hidden className="absolute -bottom-1 -right-1.5 flex">
+            <TierBadge tier={tier} size="sm" className="rounded-xs ring-2 ring-surface-raised" />
+          </span>
         </div>
       </Link>
     </li>

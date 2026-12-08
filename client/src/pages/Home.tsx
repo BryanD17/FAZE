@@ -106,7 +106,13 @@ export function Home() {
             <ul className="mt-10 grid max-w-lg grid-cols-3 divide-x divide-subtle border-y border-subtle py-4">
               {STATS.map((s, i) => (
                 <li key={s.label} className={i === 0 ? 'pr-3' : 'px-3 sm:px-5'}>
-                  <StatTile bare value={s.value} label={s.label} />
+                  <StatTile
+                    bare
+                    value={s.value}
+                    label={s.label}
+                    // Keep "118,001" whole on 360 px phones (the tile truncates).
+                    className="max-[420px]:[&>p:first-child]:text-xl"
+                  />
                 </li>
               ))}
             </ul>

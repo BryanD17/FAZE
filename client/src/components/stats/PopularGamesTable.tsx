@@ -19,7 +19,9 @@ function BarCell({ value, max, bar }: { value: number; max: number; bar: string 
         >
           <div className={cx('h-full rounded-full', bar)} style={{ width: `${pct}%` }} />
         </div>
-        <span className="w-6 text-right font-semibold tabular-nums">{value.toLocaleString()}</span>
+        <span className="min-w-[1.5rem] text-right font-semibold tabular-nums">
+          {value.toLocaleString()}
+        </span>
       </div>
     </td>
   );
@@ -85,7 +87,12 @@ export function PopularGamesTable({ games }: { games: PopularGame[] }) {
                   <td className="px-2 py-2 sm:px-4">
                     <div className="flex min-w-0 items-center gap-3">
                       <GameTile title={game.title} size="sm" className="hidden sm:flex" />
-                      <span className="line-clamp-2 break-words font-medium">{game.title}</span>
+                      <span
+                        className="line-clamp-2 font-medium [overflow-wrap:anywhere]"
+                        title={game.title}
+                      >
+                        {game.title}
+                      </span>
                     </div>
                   </td>
                   <BarCell value={game.activeGroups} max={maxGroups} bar="bg-accent" />

@@ -46,6 +46,8 @@ export function AvailabilityGrid({
 
   // Open the grid at the person's earliest free hour (or 18:00 when there is
   // none), not at midnight, so saved evenings are visible without scrolling.
+  // Only once: later changes (the first hour painted on an empty grid) must not
+  // move the grid under the person's pointer.
   useEffect(() => {
     if (scrolled.current) return;
     const hours = cells.flatMap((row) => row.flatMap((on, hour) => (on ? [hour] : [])));
@@ -55,7 +57,7 @@ export function AvailabilityGrid({
     if (!box || !cell) return;
     const offset = cell.getBoundingClientRect().top - box.getBoundingClientRect().top;
     box.scrollTop = Math.max(0, box.scrollTop + offset - 40);
-    if (hours.length > 0) scrolled.current = true;
+    scrolled.current = true;
   }, [cells]);
 
   // A drag that ends outside the grid still has to stop painting.
