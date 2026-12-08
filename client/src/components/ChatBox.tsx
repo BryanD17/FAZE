@@ -224,7 +224,7 @@ export function ChatBox({ groupId }: { groupId: number }) {
                           )}
                         >
                           <span className="min-w-0 truncate font-semibold text-content-primary">
-                            {g.displayName}
+                            {own ? 'You' : g.displayName}
                           </span>
                           <time
                             dateTime={first.toISOString()}

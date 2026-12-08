@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { initialOf, tileGradient } from '../../lib/color.ts';
+import { steamCoverUrl, steamHeaderUrl } from '../../lib/steam.ts';
 import { cx } from './cx.ts';
 
 export type GameTileSize = 'sm' | 'md' | 'lg' | 'xl';
@@ -17,6 +18,11 @@ export type GameTileProps = {
   title: string;
   /** Cover image URL from the API (`gameCoverUrl`); null or failing falls back to the generated tile. */
   coverUrl?: string | null;
+  /**
+   * Steam app ID (`gameSteamAppId`). When there is no cover, or it fails, the
+   * tile tries Steam's library cover, then its store header. Built here, never stored.
+   */
+  steamAppId?: number | null;
   /** `sm` 36×48, `md` 48×64, `lg` 72×96, `xl` 144×192 px. Default `md`. */
   size?: GameTileSize;
   /**
@@ -28,19 +34,24 @@ export type GameTileProps = {
 };
 
 /**
- * Game art tile. Shows the cover when there is one; otherwise a gradient
+ * Game art tile. Tries the cover, then Steam's library cover, then Steam's
+ * header, skipping any that fail to load; after that, a gradient
  * generated from the title with its first letter (white on a dark hue,
  * at least 5 : 1).
  */
 export function GameTile({
   title,
   coverUrl,
+  steamAppId,
   size = 'md',
   decorative = true,
   className,
 }: GameTileProps) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [coverUrl]);
+  // URLs that failed to load, so the next one in the chain is tried.
+  const [failed, setFailed] = useState<string[]>([]);
+  const src = [coverUrl, steamCoverUrl(steamAppId), steamHeaderUrl(steamAppId)].find(
+    (url): url is string => !!url && !failed.includes(url),
+  );
   const { box, letter } = SIZES[size];
   const frame = cx(
     'relative shrink-0 overflow-hidden border border-content-primary/10 bg-surface-overlay',
@@ -48,14 +59,15 @@ export function GameTile({
     className,
   );
 
-  if (coverUrl && !failed) {
+  if (src) {
     return (
       <img
-        src={coverUrl}
+        key={src}
+        src={src}
         alt={decorative ? '' : title}
         loading="lazy"
         decoding="async"
-        onError={() => setFailed(true)}
+        onError={() => setFailed((list) => [...list, src])}
         className={cx(frame, 'object-cover')}
       />
     );

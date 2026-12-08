@@ -23,6 +23,13 @@ function RequireAuth({ children }: { children: ReactNode }) {
   return children;
 }
 
+/** Signed-in players skip the landing page and go straight to their matches. */
+function HomeRoute() {
+  const { state } = useAuth();
+  if (state.status === 'signedIn') return <Navigate to="/matches" replace />;
+  return <Home />;
+}
+
 /** New pages start at the top (query-only changes, like filters, keep the scroll). */
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -88,7 +95,7 @@ export function App() {
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <Layout>
           <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={<HomeRoute />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route

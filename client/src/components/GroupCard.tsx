@@ -36,7 +36,12 @@ export function GroupCard({ group, children }: { group: GroupCardData; children?
         className="group flex w-full min-w-0 scroll-mt-40 flex-col rounded border border-subtle bg-surface-raised transition-colors hover:border-strong hover:bg-surface-overlay"
       >
         <div className="flex min-w-0 gap-3.5 p-4 pb-3">
-          <GameTile title={group.gameTitle} coverUrl={group.gameCoverUrl} size="md" />
+          <GameTile
+            title={group.gameTitle}
+            coverUrl={group.gameCoverUrl}
+            steamAppId={group.gameSteamAppId}
+            size="md"
+          />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex min-w-0 items-start justify-between gap-2">
               <p className="truncate text-sm text-content-muted">{group.gameTitle}</p>

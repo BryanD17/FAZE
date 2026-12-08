@@ -22,6 +22,7 @@ export interface MatchResult {
   gameId: number;
   gameTitle: string;
   gameCoverUrl: string | null;
+  gameSteamAppId: number | null;
   regionCode: string | null;
   ownerDisplayName: string;
   memberCount: number;
@@ -43,6 +44,7 @@ interface MatchRecord extends RowDataPacket {
   game_id: number;
   game_title: string;
   game_cover_url: string | null;
+  game_steam_appid: number | null;
   region_code: string | null;
   owner_display_name: string;
   member_count: number;
@@ -134,12 +136,14 @@ export async function findMatches(
         ORDER BY score DESC, last_activity_at DESC, group_id
         LIMIT :limit
      )
-     SELECT /*+ MERGE(c) */ c.group_id, c.title, c.game_id, c.game_title, c.game_cover_url, c.region_code,
+     SELECT /*+ MERGE(c) */ c.group_id, c.title, c.game_id, c.game_title, c.game_cover_url,
+            gx.steam_appid AS game_steam_appid, c.region_code,
             c.owner_display_name, c.member_count, c.max_members, c.open_slots, c.platform_slugs,
             ROUND(t.score) AS score, t.same_game, t.same_region,
             ROUND(t.overlap_hours, 1) AS overlap_hours
        FROM top_scored t
        JOIN v_group_card c ON c.group_id = t.group_id
+       JOIN game gx ON gx.game_id = c.game_id
       ORDER BY t.score DESC, t.last_activity_at DESC, t.group_id`,
     {
       userId,
@@ -157,6 +161,7 @@ export async function findMatches(
     gameId: r.game_id,
     gameTitle: r.game_title,
     gameCoverUrl: r.game_cover_url,
+    gameSteamAppId: r.game_steam_appid,
     regionCode: r.region_code,
     ownerDisplayName: r.owner_display_name,
     memberCount: r.member_count,

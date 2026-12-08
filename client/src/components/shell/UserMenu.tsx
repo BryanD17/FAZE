@@ -18,7 +18,7 @@ const itemClass =
 
 /**
  * Avatar + name button that opens a small menu (disclosure pattern) with
- * Profile and Log out. Closes on Escape, outside click, focus leaving and
+ * Profile, Display, Stats and Log out. Closes on Escape, outside click, focus leaving and
  * navigation.
  */
 export function UserMenu({ displayName, email, onLogout }: UserMenuProps) {
@@ -29,7 +29,7 @@ export function UserMenu({ displayName, email, onLogout }: UserMenuProps) {
   const location = useLocation();
 
   // Close on navigation.
-  useEffect(() => setOpen(false), [location.pathname]);
+  useEffect(() => setOpen(false), [location.pathname, location.search]);
 
   // Close on a press outside.
   useEffect(() => {
@@ -96,6 +96,12 @@ export function UserMenu({ displayName, email, onLogout }: UserMenuProps) {
               <Link to="/profile" className={itemClass} onClick={() => setOpen(false)}>
                 <Icon name="user" />
                 Your profile
+              </Link>
+            </li>
+            <li>
+              <Link to="/profile?tab=display" className={itemClass} onClick={() => setOpen(false)}>
+                <Icon name="edit" />
+                Edit how others see you
               </Link>
             </li>
             <li>

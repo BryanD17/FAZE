@@ -26,6 +26,16 @@
   h3,
   h4 {
     @apply font-semibold tracking-tight text-content-primary;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  input,
+  textarea {
+    caret-color: theme('textColor.accent.DEFAULT');
   }
 
   ::selection {
