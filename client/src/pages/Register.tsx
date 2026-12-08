@@ -1,7 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { registerRequestSchema, type RegisterResponse } from '@faze/shared';
-import { Field, fieldErrors, inputClass, primaryButtonClass } from '../components/Field.tsx';
+import {
+  Field,
+  fieldErrors,
+  focusFirstInvalid,
+  inputClass,
+  primaryButtonClass,
+} from '../components/Field.tsx';
 import { api, ApiError, messageOf } from '../lib/api.ts';
 import { useAuth } from '../lib/auth.tsx';
 
@@ -23,6 +29,7 @@ export function Register() {
     const parsed = registerRequestSchema.safeParse(values);
     if (!parsed.success) {
       setErrors(fieldErrors(parsed.error));
+      focusFirstInvalid();
       return;
     }
     setErrors({});
@@ -41,8 +48,10 @@ export function Register() {
       await login(parsed.data.email, parsed.data.password);
       navigate('/profile');
     } catch (err) {
-      if (err instanceof ApiError && err.field) setErrors({ [err.field]: err.message });
-      else setFormError(messageOf(err));
+      if (err instanceof ApiError && err.field) {
+        setErrors({ [err.field]: err.message });
+        focusFirstInvalid();
+      } else setFormError(messageOf(err));
     } finally {
       setSubmitting(false);
     }
@@ -62,7 +71,12 @@ export function Register() {
             onChange={(e) => update('email', e.target.value)}
           />
         </Field>
-        <Field label="Password" htmlFor="password" error={errors.password}>
+        <Field
+          label="Password"
+          htmlFor="password"
+          error={errors.password}
+          hint="At least 10 characters, with a letter and a number."
+        >
           <input
             id="password"
             type="password"
@@ -71,11 +85,13 @@ export function Register() {
             value={values.password}
             onChange={(e) => update('password', e.target.value)}
           />
-          <p className="text-sm text-content-muted">
-            At least 10 characters, with a letter and a number.
-          </p>
         </Field>
-        <Field label="Display name" htmlFor="displayName" error={errors.displayName}>
+        <Field
+          label="Display name"
+          htmlFor="displayName"
+          error={errors.displayName}
+          hint="What other players see. At least 3 characters."
+        >
           <input
             id="displayName"
             autoComplete="nickname"
@@ -84,7 +100,11 @@ export function Register() {
             onChange={(e) => update('displayName', e.target.value)}
           />
         </Field>
-        {formError && <p className="text-sm text-danger">{formError}</p>}
+        {formError && (
+          <p role="alert" className="text-sm text-danger">
+            {formError}
+          </p>
+        )}
         <button type="submit" disabled={submitting} className={primaryButtonClass}>
           {submitting ? 'Creating account…' : 'Create account'}
         </button>

@@ -2,10 +2,17 @@ import { useState, type FormEvent } from 'react';
 
 import { api, messageOf } from '../lib/api.ts';
 import { useAuth } from '../lib/auth.tsx';
+import { formatDateTime } from '../lib/format.ts';
 import type { GroupMember, PlaySession } from '../lib/types.ts';
 import { useApi } from '../lib/useApi.ts';
 import { ErrorNotice, Loading } from './LoadState.tsx';
-import { inputClass, primaryButtonClass, secondaryButtonClass } from './Field.tsx';
+import { inputClass, secondaryButtonClass } from './Field.tsx';
+
+const SESSION_STATE: Record<PlaySession['state'], string> = {
+  scheduled: 'Coming up',
+  played: 'Played',
+  cancelled: 'Cancelled',
+};
 
 export function SessionsBox({
   groupId,
@@ -95,8 +102,13 @@ export function SessionsBox({
           value={startsAt}
           onChange={(event) => setStartsAt(event.target.value)}
         />
-        <button type="submit" className={primaryButtonClass} disabled={busy || !startsAt}>
-          Schedule
+        {/* Secondary on purpose: Send in the chat is this page's one filled action. */}
+        <button
+          type="submit"
+          className={`${secondaryButtonClass} shrink-0 px-5`}
+          disabled={busy || !startsAt}
+        >
+          Schedule session
         </button>
       </form>
 
@@ -117,8 +129,8 @@ export function SessionsBox({
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="font-medium">{new Date(session.startsAt).toLocaleString()}</p>
-                  <p className="text-sm capitalize text-content-muted">{session.state}</p>
+                  <p className="font-medium tabular-nums">{formatDateTime(session.startsAt)}</p>
+                  <p className="text-sm text-content-muted">{SESSION_STATE[session.state]}</p>
                 </div>
                 {isOwner && session.state === 'scheduled' && (
                   <button

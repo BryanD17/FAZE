@@ -1,0 +1,414 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T16:07:54+00:00",
+  "title": "Design System: FAZE",
+  "extensions": {
+    "colorMeta": {
+      "midnight-navy": {
+        "role": "neutral",
+        "displayName": "Midnight Navy",
+        "canonical": "#12162B",
+        "tonalRamp": [
+          "#1D202F",
+          "#2D3352",
+          "#3B4577",
+          "#4858A7",
+          "#7480BE",
+          "#A2A9CD",
+          "#CCCFE0",
+          "#F0F1F5"
+        ]
+      },
+      "raised-navy": {
+        "role": "neutral",
+        "displayName": "Raised Navy",
+        "canonical": "#1B2040",
+        "tonalRamp": [
+          "#1D202F",
+          "#2E3352",
+          "#3B4477",
+          "#4956A7",
+          "#757EBD",
+          "#A2A8CD",
+          "#CCCFE0",
+          "#F0F1F5"
+        ]
+      },
+      "overlay-navy": {
+        "role": "neutral",
+        "displayName": "Overlay Navy",
+        "canonical": "#262C52",
+        "tonalRamp": [
+          "#1E202E",
+          "#2F3450",
+          "#3E4674",
+          "#4D59A2",
+          "#7881BA",
+          "#A4AACB",
+          "#CDD0DF",
+          "#F0F1F4"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#2E3458",
+        "tonalRamp": [
+          "#1F212D",
+          "#32364E",
+          "#424970",
+          "#545E9C",
+          "#7D85B5",
+          "#A7ACC8",
+          "#CFD1DE",
+          "#F0F1F4"
+        ]
+      },
+      "bone-white": {
+        "role": "neutral",
+        "displayName": "Bone White",
+        "canonical": "#F4F3EE",
+        "tonalRamp": [
+          "#2B2921",
+          "#494636",
+          "#69644A",
+          "#91885F",
+          "#ACA686",
+          "#C3BFAC",
+          "#DBDAD1",
+          "#F4F3F1"
+        ]
+      },
+      "mist": {
+        "role": "neutral",
+        "displayName": "Mist",
+        "canonical": "#BFC4DA",
+        "tonalRamp": [
+          "#20232C",
+          "#34384C",
+          "#464D6D",
+          "#596497",
+          "#818AB1",
+          "#AAAFC6",
+          "#D0D2DD",
+          "#F1F1F4"
+        ]
+      },
+      "dusk": {
+        "role": "neutral",
+        "displayName": "Dusk",
+        "canonical": "#8A90AD",
+        "tonalRamp": [
+          "#22242A",
+          "#383B48",
+          "#4C5166",
+          "#646A8C",
+          "#898FA9",
+          "#AEB2C1",
+          "#D2D3DA",
+          "#F1F2F3"
+        ]
+      },
+      "signal-violet": {
+        "role": "primary",
+        "displayName": "Signal Violet",
+        "canonical": "#5B3FE0",
+        "tonalRamp": [
+          "#1C1636",
+          "#2B2060",
+          "#37248E",
+          "#4124CB",
+          "#6F58DA",
+          "#9F92DE",
+          "#CBC5E8",
+          "#EFEEF6"
+        ]
+      },
+      "signal-violet-pressed": {
+        "role": "primary",
+        "displayName": "Signal Violet, pressed",
+        "canonical": "#4E33D1",
+        "tonalRamp": [
+          "#1D1834",
+          "#2D245C",
+          "#3B2B88",
+          "#482FC1",
+          "#7460D2",
+          "#A296D9",
+          "#CCC7E5",
+          "#F0EFF6"
+        ]
+      },
+      "violet-shadow": {
+        "role": "primary",
+        "displayName": "Violet Shadow",
+        "canonical": "#2A2366",
+        "tonalRamp": [
+          "#1E1B31",
+          "#2E2A56",
+          "#3D357D",
+          "#4B3FB0",
+          "#766DC5",
+          "#A39ED1",
+          "#CDCAE2",
+          "#F0EFF5"
+        ]
+      },
+      "violet-glow": {
+        "role": "primary",
+        "displayName": "Violet Glow",
+        "canonical": "#A996FF",
+        "tonalRamp": [
+          "#18103C",
+          "#23136C",
+          "#2B10A2",
+          "#2E04EB",
+          "#603FF3",
+          "#9683EC",
+          "#C7BEEE",
+          "#EFECF8"
+        ]
+      },
+      "violet-glow-hover": {
+        "role": "primary",
+        "displayName": "Violet Glow, hover",
+        "canonical": "#C9BDFF",
+        "tonalRamp": [
+          "#18103C",
+          "#23136C",
+          "#2B10A2",
+          "#2E04EB",
+          "#603FF3",
+          "#9683EC",
+          "#C7BEEE",
+          "#EFECF8"
+        ]
+      },
+      "region-green": {
+        "role": "secondary",
+        "displayName": "Region Green",
+        "canonical": "#3FBF7F",
+        "tonalRamp": [
+          "#1B3126",
+          "#295640",
+          "#347E59",
+          "#3EB278",
+          "#6CC699",
+          "#9DD2B8",
+          "#CAE2D6",
+          "#EFF5F2"
+        ]
+      },
+      "free-time-amber": {
+        "role": "secondary",
+        "displayName": "Free-Time Amber",
+        "canonical": "#E0A33E",
+        "tonalRamp": [
+          "#362A16",
+          "#60481F",
+          "#8E6624",
+          "#CB8C24",
+          "#DAA958",
+          "#DEC192",
+          "#E8DBC5",
+          "#F6F3EE"
+        ]
+      },
+      "alert-coral": {
+        "role": "secondary",
+        "displayName": "Alert Coral",
+        "canonical": "#F0686C",
+        "tonalRamp": [
+          "#381415",
+          "#641B1D",
+          "#951D21",
+          "#D7191F",
+          "#E34F54",
+          "#E38D8F",
+          "#EAC2C4",
+          "#F7EDEE"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The FAZE wordmark on the home page only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "One page title per screen."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Group names on cards and in-page section headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Descriptions, chat messages, form values."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Form labels, nav links, card metadata."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Score legends and availability grid hours."
+      }
+    },
+    "shadows": [
+      {
+        "name": "raised",
+        "value": "0 4px 16px rgba(0,0,0,0.45)",
+        "purpose": "The only shadow: floating game tags on the home page."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-change",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Tailwind's default colour transition on hover for buttons, cards and links."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled violet action per screen (Join group, Save profile, Browse Groups).",
+      "html": "<button class=\"ds-btn-primary\">Join group</button>",
+      "css": ".ds-btn-primary { background: #5B3FE0; color: #F4F3EE; font-family: 'DM Sans', system-ui, sans-serif; font-size: 16px; font-weight: 500; padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; transition: background 0.15s; } .ds-btn-primary:hover { background: #4E33D1; } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 2px #12162B, 0 0 0 4px #A996FF; } .ds-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined, quiet actions: Leave group, Edit group, Try again.",
+      "html": "<button class=\"ds-btn-secondary\">Leave group</button>",
+      "css": ".ds-btn-secondary { background: transparent; color: #BFC4DA; font-family: 'DM Sans', system-ui, sans-serif; font-size: 14px; min-height: 40px; padding: 6px 12px; border: 1px solid #2E3458; border-radius: 8px; cursor: pointer; transition: background 0.15s, color 0.15s; } .ds-btn-secondary:hover { background: #262C52; color: #F4F3EE; } .ds-btn-secondary:focus-visible { outline: none; box-shadow: 0 0 0 2px #12162B, 0 0 0 4px #A996FF; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled form field on raised navy, used across profile, auth and group forms.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Display name</span><input class=\"ds-input\" value=\"nightowl\"></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-family: 'DM Sans', system-ui, sans-serif; } .ds-field-label { font-size: 14px; font-weight: 500; color: #F4F3EE; } .ds-input { width: 100%; background: #1B2040; color: #F4F3EE; font-family: 'DM Sans', system-ui, sans-serif; font-size: 16px; padding: 8px 12px; border: 1px solid #2E3458; border-radius: 8px; } .ds-input:focus-visible { outline: none; box-shadow: 0 0 0 2px #12162B, 0 0 0 4px #A996FF; }"
+    },
+    {
+      "name": "Nav Links",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Header text links; muted by default, Violet Glow when active.",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-logo\">FA<span>Z</span>E</span><a class=\"ds-nav-link ds-active\" href=\"#\">Matches</a><a class=\"ds-nav-link\" href=\"#\">Groups</a><a class=\"ds-nav-link\" href=\"#\">Profile</a></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: #12162B; border-bottom: 1px solid #2E3458; font-family: 'DM Sans', system-ui, sans-serif; } .ds-logo { font-family: 'Space Grotesk', 'DM Sans', system-ui, sans-serif; font-size: 24px; font-weight: 700; letter-spacing: -0.025em; color: #F4F3EE; margin-right: auto; } .ds-logo span { color: #A996FF; } .ds-nav-link { color: #BFC4DA; text-decoration: none; padding: 8px; border-radius: 8px; font-size: 16px; } .ds-nav-link:hover { color: #F4F3EE; } .ds-nav-link.ds-active { color: #A996FF; } .ds-nav-link:focus-visible { outline: none; box-shadow: 0 0 0 2px #12162B, 0 0 0 4px #A996FF; }"
+    },
+    {
+      "name": "Group Card",
+      "kind": "card",
+      "refersTo": "card-group",
+      "description": "A whole-card link to a group: game tile, game name, title, region and member count.",
+      "html": "<a class=\"ds-card\" href=\"#\"><span class=\"ds-tile\">V</span><span class=\"ds-card-body\"><span class=\"ds-card-game\">VALORANT</span><span class=\"ds-card-title\">Late-night ranked</span><span class=\"ds-card-meta\">NA East · 4 / 5 members</span></span></a>",
+      "css": ".ds-card { display: flex; gap: 16px; padding: 16px; background: #1B2040; border: 1px solid #2E3458; border-radius: 12px; color: #F4F3EE; text-decoration: none; font-family: 'DM Sans', system-ui, sans-serif; transition: background 0.15s; } .ds-card:hover { background: #262C52; } .ds-card:focus-visible { outline: none; box-shadow: 0 0 0 2px #12162B, 0 0 0 4px #A996FF; } .ds-tile { flex: none; width: 56px; height: 56px; display: grid; place-items: center; background: #262C52; color: #BFC4DA; border-radius: 8px; font-size: 24px; font-weight: 600; } .ds-card-body { display: flex; flex-direction: column; gap: 2px; } .ds-card-game, .ds-card-meta { font-size: 14px; color: #BFC4DA; font-variant-numeric: tabular-nums; } .ds-card-title { font-size: 18px; font-weight: 600; }"
+    },
+    {
+      "name": "Score Breakdown",
+      "kind": "custom",
+      "refersTo": "card-group",
+      "description": "Match score in Violet Glow plus a three-part bar with a text legend.",
+      "html": "<div class=\"ds-score\"><p class=\"ds-score-line\"><strong>94 / 100</strong> · Same game, same region, 8 h in common</p><div class=\"ds-bar\"><span style=\"width:50%;background:#5B3FE0\"></span><span style=\"width:20%;background:#3FBF7F\"></span><span style=\"width:24%;background:#E0A33E\"></span></div><p class=\"ds-legend\"><i style=\"background:#5B3FE0\"></i>Game 50 <i style=\"background:#3FBF7F\"></i>Region 20 <i style=\"background:#E0A33E\"></i>Free time 24</p></div>",
+      "css": ".ds-score { font-family: 'DM Sans', system-ui, sans-serif; color: #BFC4DA; font-size: 14px; } .ds-score-line strong { color: #A996FF; font-weight: 600; font-variant-numeric: tabular-nums; } .ds-bar { display: flex; height: 8px; background: #262C52; border-radius: 8px; overflow: hidden; margin: 8px 0; } .ds-bar span { display: block; height: 100%; } .ds-legend { font-size: 12px; display: flex; align-items: center; gap: 6px; } .ds-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 9999px; }"
+    },
+    {
+      "name": "Availability Cells",
+      "kind": "custom",
+      "refersTo": "availability-cell",
+      "description": "Hour cells in the weekly grid; violet when selected.",
+      "html": "<div class=\"ds-grid\"><button class=\"ds-cell\" aria-pressed=\"false\" aria-label=\"Mon 20:00\"></button><button class=\"ds-cell ds-on\" aria-pressed=\"true\" aria-label=\"Mon 21:00\"></button><button class=\"ds-cell ds-on\" aria-pressed=\"true\" aria-label=\"Mon 22:00\"></button><button class=\"ds-cell\" aria-pressed=\"false\" aria-label=\"Mon 23:00\"></button></div>",
+      "css": ".ds-grid { display: grid; grid-template-columns: repeat(4, 40px); gap: 4px; padding: 8px; background: #1B2040; border: 1px solid #2E3458; border-radius: 8px; } .ds-cell { height: 28px; background: #12162B; border: 1px solid #2E3458; border-radius: 8px; cursor: pointer; } .ds-cell:hover { background: #262C52; } .ds-cell.ds-on { background: #5B3FE0; border-color: #A996FF; } .ds-cell:focus-visible { outline: none; box-shadow: 0 0 0 2px #12162B, 0 0 0 4px #A996FF; }"
+    },
+    {
+      "name": "Error Box",
+      "kind": "custom",
+      "refersTo": "button-secondary",
+      "description": "Page-level load error with a retry action.",
+      "html": "<div class=\"ds-error\" role=\"alert\"><p>Could not load matches.</p><button class=\"ds-error-retry\">Try again</button></div>",
+      "css": ".ds-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; background: #1B2040; border: 1px solid rgba(240,104,108,0.4); border-radius: 8px; color: #F0686C; font-family: 'DM Sans', system-ui, sans-serif; font-size: 14px; } .ds-error p { margin: 0; } .ds-error-retry { background: transparent; color: #BFC4DA; border: 1px solid #2E3458; border-radius: 8px; min-height: 40px; padding: 6px 12px; font: inherit; cursor: pointer; } .ds-error-retry:hover { background: #262C52; color: #F4F3EE; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Late-Night Lobby",
+    "overview": "FAZE is a calm, dark room where players gather after work or school. The walls are midnight navy, the furniture is a step lighter, and there is one light in the room: signal violet, which always means \"this is where you act\" (join, save, schedule, browse). Everything else stays quiet, so the violet never has to compete.\n\nThe system is flat and tonal. Depth comes from navy surfaces stepping lighter, not from shadows. Type does the structural work: Space Grotesk headings are tight and confident; DM Sans carries everything a player reads or types. Numbers that matter (match scores, member counts, hours in common) are tabular and line up, because FAZE's promise is that every match shows its working.\n\nDensity is moderate and readable: single-column pages around 768px wide, generous vertical gaps between cards, nothing crammed. The same tokens drive the website and the presentation deck, so the two look like one product.",
+    "keyCharacteristics": [
+      "Dark only (`color-scheme: dark`), navy, never pure black.",
+      "One violet accent for actions; a lighter violet for violet text and lines.",
+      "Flat surfaces separated by tone and hairline borders.",
+      "Space Grotesk headings, DM Sans text, tabular numbers.",
+      "A visible focus ring on every interactive element."
+    ],
+    "rules": [
+      {
+        "name": "The One Signal Rule",
+        "section": "colors",
+        "body": "A screen has one filled Signal Violet action. Secondary actions are outlined in Hairline with Mist text."
+      },
+      {
+        "name": "The Glow-for-Lines Rule",
+        "section": "colors",
+        "body": "Violet as text, a border or a ring is always Violet Glow (#A996FF), never Signal Violet. Tailwind's `text-accent`, `border-accent` and `ring-accent` already resolve to it; `bg-accent` stays Signal Violet."
+      },
+      {
+        "name": "The Semantic Token Rule",
+        "section": "colors",
+        "body": "Feature code uses the semantic token names only (`surface`, `content`, `accent`, `subtle`, `success`, `warn`, `danger`). A raw hex value in a feature file is a review rejection."
+      },
+      {
+        "name": "The Tabular Numbers Rule",
+        "section": "typography",
+        "body": "Scores, member counts, hours and dates use tabular figures so they do not jitter as digits change."
+      },
+      {
+        "name": "The Heading Face Rule",
+        "section": "typography",
+        "body": "Only `h1`–`h3` and the wordmark use Space Grotesk. Everything a player reads or types is DM Sans."
+      },
+      {
+        "name": "The Tone-Not-Shadow Rule",
+        "section": "elevation",
+        "body": "To lift something, move it one navy step lighter. Do not add new shadows."
+      }
+    ],
+    "dos": [
+      "**Do** keep one filled Signal Violet action per screen; make the rest secondary buttons or links.",
+      "**Do** use Violet Glow (#A996FF) for any violet text, border or ring on navy.",
+      "**Do** lift surfaces by stepping navy lighter (Midnight, Raised, Overlay) instead of adding shadows.",
+      "**Do** pair every colour-coded signal with a text label (the score legend, error text).",
+      "**Do** use tabular figures for scores, counts, hours and dates.",
+      "**Do** keep the 2px Violet Glow focus ring on every interactive element.",
+      "**Do** stay on the 4px spacing scale."
+    ],
+    "donts": [
+      "**Don't** put Signal Violet (#5B3FE0) text or thin lines on navy; it is 2.8:1.",
+      "**Don't** put Dusk or Alert Coral text on Overlay Navy (4.3 and 4.4:1).",
+      "**Don't** rely on a violet fill alone on raised cards (2.4:1); add a light border or a label.",
+      "**Don't** use raw hex values in feature code; use the semantic tokens.",
+      "**Don't** add a light theme, pure black backgrounds or new shadows.",
+      "**Don't** use Space Grotesk for body text, labels or form values."
+    ]
+  }
+}

@@ -58,8 +58,7 @@ export function Home() {
     <main>
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24">
         <div>
-          <p className="text-sm uppercase tracking-[4px] text-accent">Find your group</p>
-          <h1 className="mt-3 font-display text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
+          <h1 className="font-display text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
             Play with people who share your game and your free time.
           </h1>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-content-muted">

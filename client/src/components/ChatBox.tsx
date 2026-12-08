@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError, messageOf } from '../lib/api.ts';
+import { useAuth } from '../lib/auth.tsx';
+import { formatMessageTime } from '../lib/format.ts';
 import type { Message } from '../lib/types.ts';
 import { inputClass, primaryButtonClass } from './Field.tsx';
 import { ErrorNotice } from './LoadState.tsx';
@@ -19,6 +21,16 @@ export function ChatBox({ groupId }: { groupId: number }) {
   const [sending, setSending] = useState(false);
   const mounted = useRef(true);
   const latestRequest = useRef(0);
+  const log = useRef<HTMLDivElement>(null);
+  const { state } = useAuth();
+  const myName = state.status === 'signedIn' ? state.user.displayName : null;
+  const lastId = messages?.at(-1)?.messageId;
+
+  // Open on the newest message, and follow new ones as they arrive.
+  useEffect(() => {
+    const box = log.current;
+    if (box) box.scrollTop = box.scrollHeight;
+  }, [lastId]);
 
   const load = useCallback(async () => {
     const request = ++latestRequest.current;
@@ -79,7 +91,14 @@ export function ChatBox({ groupId }: { groupId: number }) {
               <ErrorNotice error={loadError} onRetry={() => void load()} />
             </div>
           ) : null}
-          <div className="mb-3 flex max-h-96 flex-col gap-2 overflow-y-auto rounded-sm border border-subtle bg-surface-raised p-3">
+          <div
+            ref={log}
+            role="log"
+            aria-live="polite"
+            aria-label="Group messages"
+            tabIndex={0}
+            className="mb-3 flex max-h-96 flex-col gap-3 overflow-y-auto rounded-sm border border-subtle bg-surface-raised p-3"
+          >
             {messages === null ? (
               <p className="text-sm text-content-muted">
                 {loadError ? 'Messages could not be loaded.' : 'Loading…'}
@@ -87,17 +106,22 @@ export function ChatBox({ groupId }: { groupId: number }) {
             ) : messages.length === 0 ? (
               <p className="text-sm text-content-muted">No messages yet. Say hello.</p>
             ) : (
-              messages.map((m) => (
-                <div key={m.messageId}>
-                  <p className="text-sm">
-                    <span className="font-semibold">{m.displayName}</span>{' '}
-                    <span className="text-content-faint">
-                      {new Date(m.createdAt).toLocaleString()}
-                    </span>
-                  </p>
-                  <p className="whitespace-pre-line break-words">{m.body}</p>
-                </div>
-              ))
+              messages.map((m) => {
+                const mine = m.displayName === myName;
+                return (
+                  <div key={m.messageId}>
+                    <p className="text-sm">
+                      <span className={`font-semibold ${mine ? 'text-accent' : ''}`}>
+                        {mine ? 'You' : m.displayName}
+                      </span>{' '}
+                      <time dateTime={m.createdAt} className="tabular-nums text-content-faint">
+                        {formatMessageTime(m.createdAt)}
+                      </time>
+                    </p>
+                    <p className="whitespace-pre-line break-words">{m.body}</p>
+                  </div>
+                );
+              })
             )}
           </div>
           <form onSubmit={onSend} className="flex gap-2">

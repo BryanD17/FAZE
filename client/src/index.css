@@ -11,6 +11,29 @@
     @apply bg-surface text-content-primary font-sans antialiased;
   }
 
+  /* No one-word last lines in headings and running text. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  /* The parts of the page the browser draws still wear the palette. */
+  ::selection {
+    @apply bg-accent text-content-primary;
+  }
+  input,
+  textarea {
+    caret-color: theme('textColor.accent.DEFAULT');
+  }
+  * {
+    scrollbar-color: theme('colors.subtle') transparent;
+  }
+
   /* Headings use the deck's display face. */
   h1,
   h2,

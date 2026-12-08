@@ -152,6 +152,7 @@ export function AvailabilityGrid({
         <span className="tabular-nums">
           {total} {total === 1 ? 'hour' : 'hours'} a week selected.
         </span>
+        <span className="sm:hidden"> Scroll sideways for Friday to Sunday.</span>
       </p>
       <div
         ref={scrollBox}
@@ -160,11 +161,14 @@ export function AvailabilityGrid({
         <table
           role="grid"
           aria-label="Weekly availability"
-          className="w-full min-w-[34rem] border-separate border-spacing-0.5 select-none text-xs"
+          className="w-full min-w-[34rem] table-fixed border-separate border-spacing-0.5 select-none text-xs"
         >
-          <thead className="sticky top-0 z-10 bg-surface-raised">
+          <thead className="sticky top-0 z-30 bg-surface-raised">
             <tr>
-              <th scope="col" className="w-12 px-1 py-1.5 text-left font-medium">
+              <th
+                scope="col"
+                className="sticky left-0 z-20 w-12 bg-surface-raised px-1 py-1.5 text-left font-medium"
+              >
                 <span className="sr-only">Hour</span>
               </th>
               {DISPLAY_DAYS.map((day) => (
@@ -180,7 +184,7 @@ export function AvailabilityGrid({
               <tr key={hour}>
                 <th
                   scope="row"
-                  className="px-1 text-left font-normal tabular-nums text-content-muted"
+                  className="sticky left-0 z-10 bg-surface-raised px-1 text-left font-normal tabular-nums text-content-muted"
                 >
                   {String(hour).padStart(2, '0')}:00
                 </th>
