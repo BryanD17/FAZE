@@ -206,7 +206,7 @@ export function SessionsBox({
       });
       setRated((current) => new Set(current).add(key));
     } catch (err) {
-      setError({ at: `session:${sessionId}`, message: messageOf(err) });
+      setError({ at: `rate:${key}`, message: messageOf(err) });
     } finally {
       setPending(null);
     }
@@ -336,6 +336,11 @@ export function SessionsBox({
                                     </Button>
                                   </span>
                                 )}
+                                {error && error.at === `rate:${key}` ? (
+                                  <div className="basis-full">
+                                    <InlineError>{error.message}</InlineError>
+                                  </div>
+                                ) : null}
                               </li>
                             );
                           })}

@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { ChatBox } from '../components/ChatBox.tsx';
@@ -27,10 +27,13 @@ import {
 } from '../components/ui/index.ts';
 import { api, ApiError, messageOf } from '../lib/api.ts';
 import { useAuth } from '../lib/auth.tsx';
+import { platformName } from '../lib/platforms.ts';
 import type { GroupDetail as GroupDetailData, GroupRole, LeaveResult } from '../lib/types.ts';
 import { useApi } from '../lib/useApi.ts';
 
 const PAGE = 'mx-auto w-full max-w-content px-4 py-8 sm:px-6';
+/** Edit-form fields that show a server validation error next to them. */
+const EDIT_FIELDS = new Set(['title', 'description', 'maxMembers']);
 const GROUPS_CRUMB = { label: 'Groups', to: '/groups' };
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
@@ -131,7 +134,14 @@ export function GroupDetail() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const { state } = useAuth();
-  const { data: group, error, reload } = useApi<GroupDetailData>(`/groups/${id}`);
+  const { data: fresh, error, reload } = useApi<GroupDetailData>(`/groups/${id}`);
+  // `reload` clears the data while it refetches. Keep showing the last group meanwhile, so
+  // joining, leaving or editing updates the page in place instead of flashing a skeleton
+  // (which would also unmount the chat and drop keyboard focus).
+  const lastGroup = useRef<{ id: string; group: GroupDetailData } | null>(null);
+  if (fresh) lastGroup.current = { id, group: fresh };
+  const group = fresh ?? (lastGroup.current?.id === id ? lastGroup.current.group : null);
+  const refreshing = fresh === null && group !== null;
   const [busy, setBusy] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -141,8 +151,12 @@ export function GroupDetail() {
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [editMaxMembers, setEditMaxMembers] = useState('');
-  const [editError, setEditError] = useState<string | null>(null);
+  const [editError, setEditError] = useState<{ field: string | null; message: string } | null>(
+    null,
+  );
   const [closing, setClosing] = useState(false);
+  const saveButton = useRef<HTMLButtonElement>(null);
+  const editForm = useRef<HTMLFormElement>(null);
   const [closeError, setCloseError] = useState<string | null>(null);
 
   if (error instanceof ApiError && (error.status === 404 || error.status === 400)) {
@@ -222,7 +236,17 @@ export function GroupDetail() {
       setEditing(false);
       reload();
     } catch (err) {
-      setEditError(messageOf(err));
+      const field = err instanceof ApiError && err.field ? err.field : null;
+      setEditError({
+        field: field && EDIT_FIELDS.has(field) ? field : null,
+        message: messageOf(err),
+      });
+      // The disabled buttons dropped focus; give it to the failing field, or back
+      // to the Save button, so Escape and Tab keep working.
+      requestAnimationFrame(() => {
+        const invalid = editForm.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+        (invalid ?? saveButton.current)?.focus();
+      });
     } finally {
       setEditBusy(false);
     }
@@ -240,11 +264,12 @@ export function GroupDetail() {
     }
   }
 
-  const joinButton = (
+  /** The header's Join button is the page's primary action; the one in the join card is quieter. */
+  const joinButton = (variant: 'primary' | 'secondary') => (
     <Button
-      variant="primary"
+      variant={variant}
       leadingIcon={isFull ? undefined : 'plus'}
-      busy={busy}
+      busy={busy || refreshing}
       busyLabel="Joining…"
       disabled={isFull}
       onClick={() => void join()}
@@ -256,7 +281,7 @@ export function GroupDetail() {
   const actions = (
     <>
       {isOwner ? (
-        <Button variant="secondary" leadingIcon="edit" onClick={startEditing}>
+        <Button variant="secondary" leadingIcon="edit" disabled={refreshing} onClick={startEditing}>
           Edit group
         </Button>
       ) : null}
@@ -264,7 +289,7 @@ export function GroupDetail() {
         <Button
           variant="secondary"
           leadingIcon="logout"
-          disabled={busy}
+          disabled={busy || refreshing}
           onClick={() => {
             setLeaveError(null);
             setLeaving(true);
@@ -273,7 +298,7 @@ export function GroupDetail() {
           Leave group
         </Button>
       ) : (
-        joinButton
+        joinButton('primary')
       )}
     </>
   );
@@ -377,7 +402,7 @@ export function GroupDetail() {
             </Badge>
             {group.platforms.map((platform) => (
               <Badge key={platform} size="md" icon="monitor">
-                {platform}
+                {platformName(platform)}
               </Badge>
             ))}
           </div>
@@ -425,7 +450,15 @@ export function GroupDetail() {
                   ? 'This group is full right now. Check back when a slot opens.'
                   : 'Members can talk in the group chat, plan play sessions and rate teammates.'}
               </p>
-              <div className="mt-1">{joinButton}</div>
+              <div className="mt-1">{joinButton('secondary')}</div>
+              {joinError ? (
+                // Same message as in the header (which announces it); repeated here so it
+                // is visible next to the button that was pressed on phones.
+                <p className="flex items-start gap-1.5 text-sm text-danger">
+                  <Icon name="alert" size={14} className="mt-0.5" />
+                  <span>{joinError}</span>
+                </p>
+              ) : null}
             </Card>
           )}
         </div>
@@ -459,6 +492,7 @@ export function GroupDetail() {
               Cancel
             </Button>
             <Button
+              ref={saveButton}
               type="submit"
               form="edit-group-form"
               variant="primary"
@@ -472,17 +506,21 @@ export function GroupDetail() {
         }
       >
         <form
+          ref={editForm}
           id="edit-group-form"
           noValidate
           onSubmit={(e) => void saveEdit(e)}
           className="flex flex-col gap-4"
         >
-          <Field label="Title">
+          <Field label="Title" error={editError?.field === 'title' ? editError.message : undefined}>
             {(p) => (
               <Input {...p} value={editTitle} onChange={(e) => setEditTitle(e.target.value)} />
             )}
           </Field>
-          <Field label="Description">
+          <Field
+            label="Description"
+            error={editError?.field === 'description' ? editError.message : undefined}
+          >
             {(p) => (
               <Textarea
                 {...p}
@@ -492,7 +530,11 @@ export function GroupDetail() {
               />
             )}
           </Field>
-          <Field label="Maximum members" hint="Between 2 and 10.">
+          <Field
+            label="Maximum members"
+            hint="Between 2 and 10."
+            error={editError?.field === 'maxMembers' ? editError.message : undefined}
+          >
             {(p) => (
               <Input
                 {...p}
@@ -506,13 +548,13 @@ export function GroupDetail() {
               />
             )}
           </Field>
-          {editError ? (
+          {editError && !editError.field ? (
             <p
               role="alert"
               className="flex items-start gap-2 rounded-sm border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-content-primary"
             >
               <Icon name="alert" size={16} className="mt-px text-danger" />
-              <span>{editError}</span>
+              <span>{editError.message}</span>
             </p>
           ) : null}
         </form>

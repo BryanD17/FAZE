@@ -149,9 +149,26 @@ export function Dialog({
     }
     document.addEventListener('focusin', onFocusIn);
 
+    // If focus was lost to <body> (the focused control was removed or
+    // disabled), keys no longer reach the panel. Handle them here so Escape
+    // still closes and Tab comes back inside.
+    function onDocumentKeyDown(event: globalThis.KeyboardEvent) {
+      const root = panel.current;
+      if (!root || stack[stack.length - 1] !== root) return;
+      if (event.target instanceof Node && root.contains(event.target)) return;
+      if (event.key === 'Escape') {
+        if (dismissibleRef.current) onCloseRef.current();
+      } else if (event.key === 'Tab') {
+        event.preventDefault();
+        (focusables(root)[0] ?? root).focus();
+      }
+    }
+    document.addEventListener('keydown', onDocumentKeyDown);
+
     return () => {
       cancelAnimationFrame(frame);
       document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('keydown', onDocumentKeyDown);
       if (self) {
         const index = stack.lastIndexOf(self);
         if (index >= 0) stack.splice(index, 1);

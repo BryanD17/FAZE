@@ -10,25 +10,13 @@ import {
   SlotMeter,
   TierBadge,
 } from '../ui/index.ts';
+import { platformName } from '../../lib/platforms.ts';
 
 /** Faint tier wash from the left edge, S and A rows only (full class strings for Tailwind). */
 const ROW_WASH: Partial<Record<Tier, string>> = {
   S: 'bg-gradient-to-r from-tier-s/15 via-tier-s/5 to-transparent',
   A: 'bg-gradient-to-r from-tier-a/15 via-tier-a/5 to-transparent',
 };
-
-const PLATFORM_NAMES: Record<string, string> = {
-  pc: 'PC',
-  playstation: 'PlayStation',
-  xbox: 'Xbox',
-  switch: 'Switch',
-  mobile: 'Mobile',
-};
-
-/** Display name for a platform slug from the API ("pc" → "PC"). */
-export function platformName(slug: string) {
-  return PLATFORM_NAMES[slug] ?? slug.charAt(0).toUpperCase() + slug.slice(1);
-}
 
 export type MatchRowProps = {
   match: MatchCard;
