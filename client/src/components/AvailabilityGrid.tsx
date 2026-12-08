@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { Button, cx } from './ui/index.ts';
 import {
   cellLabel,
   countHours,
   DAY_NAMES,
   DISPLAY_DAYS,
+  emptyCells,
   HOURS,
   setCell,
   type Cells,
@@ -44,6 +46,8 @@ export function AvailabilityGrid({
 
   // Open the grid at the person's earliest free hour (or 18:00 when there is
   // none), not at midnight, so saved evenings are visible without scrolling.
+  // Only once: later changes (the first hour painted on an empty grid) must not
+  // move the grid under the person's pointer.
   useEffect(() => {
     if (scrolled.current) return;
     const hours = cells.flatMap((row) => row.flatMap((on, hour) => (on ? [hour] : [])));
@@ -53,7 +57,7 @@ export function AvailabilityGrid({
     if (!box || !cell) return;
     const offset = cell.getBoundingClientRect().top - box.getBoundingClientRect().top;
     box.scrollTop = Math.max(0, box.scrollTop + offset - 40);
-    if (hours.length > 0) scrolled.current = true;
+    scrolled.current = true;
   }, [cells]);
 
   // A drag that ends outside the grid still has to stop painting.
@@ -119,6 +123,12 @@ export function AvailabilityGrid({
     apply(DISPLAY_DAYS[col] ?? 0, hour, paint.current);
   }
 
+  function clearAll() {
+    const next = emptyCells();
+    latest.current = next;
+    onChange(next);
+  }
+
   function moveFocus(next: Focus) {
     const col = Math.min(6, Math.max(0, next.col));
     const hour = Math.min(HOURS - 1, Math.max(0, next.hour));
@@ -145,30 +155,63 @@ export function AvailabilityGrid({
   const total = countHours(cells);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
       <p className="text-sm text-content-muted">
-        Times are in <span className="text-content-primary">{timezone}</span>. Click (or drag with a
-        mouse) to mark the hours you can play; arrow keys and Space work too.{' '}
-        <span className="tabular-nums">
-          {total} {total === 1 ? 'hour' : 'hours'} a week selected.
-        </span>
+        Times are in <span className="font-medium text-content-primary">{timezone}</span>. Click (or
+        drag with a mouse) to mark the hours you can play; arrow keys and Space work too.
       </p>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="text-sm text-content-primary">
+          <span className="text-lg font-bold tabular-nums">{total}</span>{' '}
+          <span className="text-content-muted">
+            {total === 1 ? 'hour' : 'hours'} a week selected.
+          </span>
+        </p>
+        <div className="flex items-center gap-4">
+          <ul aria-hidden className="flex items-center gap-3 text-xs text-content-muted">
+            <li className="flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-xs border border-accent bg-accent" />
+              Free
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-xs border border-strong/40 bg-surface-raised" />
+              Not free
+            </li>
+          </ul>
+          <Button
+            variant="ghost"
+            size="sm"
+            leadingIcon="x"
+            disabled={total === 0}
+            onClick={clearAll}
+          >
+            Clear all
+          </Button>
+        </div>
+      </div>
       <div
         ref={scrollBox}
-        className="max-h-[28rem] overflow-auto rounded-sm border border-subtle bg-surface-raised"
+        className="max-h-[28rem] overflow-auto rounded border border-subtle bg-surface-sunken"
       >
         <table
           role="grid"
           aria-label="Weekly availability"
-          className="w-full min-w-[34rem] border-separate border-spacing-0.5 select-none text-xs"
+          className="w-full min-w-[34rem] table-fixed border-separate border-spacing-[3px] select-none text-xs"
         >
-          <thead className="sticky top-0 z-10 bg-surface-raised">
+          <thead className="sticky top-0 z-10 bg-surface-sunken shadow-[0_1px_0_0_theme(colors.subtle)]">
             <tr>
-              <th scope="col" className="w-12 px-1 py-1.5 text-left font-medium">
+              <th
+                scope="col"
+                className="sticky left-0 z-10 w-14 bg-surface-sunken px-1 py-2 text-left font-medium"
+              >
                 <span className="sr-only">Hour</span>
               </th>
               {DISPLAY_DAYS.map((day) => (
-                <th key={day} scope="col" className="px-1 py-1.5 font-medium">
+                <th
+                  key={day}
+                  scope="col"
+                  className="px-1 py-2 text-xs font-semibold uppercase tracking-wide text-content-muted"
+                >
                   <span aria-hidden>{DAY_NAMES[day].slice(0, 3)}</span>
                   <span className="sr-only">{DAY_NAMES[day]}</span>
                 </th>
@@ -180,7 +223,10 @@ export function AvailabilityGrid({
               <tr key={hour}>
                 <th
                   scope="row"
-                  className="px-1 text-left font-normal tabular-nums text-content-muted"
+                  className={cx(
+                    'sticky left-0 z-[1] bg-surface-sunken px-1 pr-2 text-right font-normal tabular-nums',
+                    hour % 6 === 0 ? 'text-content-primary' : 'text-content-muted',
+                  )}
                 >
                   {String(hour).padStart(2, '0')}:00
                 </th>
@@ -204,11 +250,12 @@ export function AvailabilityGrid({
                         onClick={() => onClick(col, hour)}
                         onKeyDown={(e) => onKeyDown(e, col, hour)}
                         onFocus={() => setFocus({ col, hour })}
-                        className={`block h-7 w-full rounded-sm border ${
+                        className={cx(
+                          'block h-7 w-full rounded-xs border transition-colors duration-75 focus-visible:ring-offset-surface-sunken',
                           on
-                            ? 'border-accent bg-accent'
-                            : 'border-subtle bg-surface hover:bg-surface-overlay'
-                        }`}
+                            ? 'border-accent/80 bg-accent hover:bg-accent-hover'
+                            : 'border-strong/40 bg-surface-raised hover:border-accent/60 hover:bg-accent/20',
+                        )}
                       />
                     </td>
                   );

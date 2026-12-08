@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { registerRequestSchema, type RegisterResponse } from '@faze/shared';
-import { Field, fieldErrors, inputClass, primaryButtonClass } from '../components/Field.tsx';
+import { AuthLayout, FormAlert, PasswordInput } from '../components/auth/AuthLayout.tsx';
+import { fieldErrors, focusField } from '../lib/form.ts';
+import { Button, Field, Input } from '../components/ui/index.ts';
 import { api, ApiError, messageOf } from '../lib/api.ts';
 import { useAuth } from '../lib/auth.tsx';
 
@@ -22,7 +24,9 @@ export function Register() {
     setFormError(null);
     const parsed = registerRequestSchema.safeParse(values);
     if (!parsed.success) {
-      setErrors(fieldErrors(parsed.error));
+      const found = fieldErrors(parsed.error);
+      setErrors(found);
+      focusField(Object.keys(found)[0] ?? 'email');
       return;
     }
     setErrors({});
@@ -41,60 +45,77 @@ export function Register() {
       await login(parsed.data.email, parsed.data.password);
       navigate('/profile');
     } catch (err) {
-      if (err instanceof ApiError && err.field) setErrors({ [err.field]: err.message });
-      else setFormError(messageOf(err));
+      if (err instanceof ApiError && err.field && err.field in values) {
+        setErrors({ [err.field]: err.message });
+        focusField(err.field);
+      } else setFormError(messageOf(err));
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <main className="mx-auto max-w-md px-4 py-10">
-      <h1 className="mb-6 text-3xl font-semibold">Create an account</h1>
+    <AuthLayout
+      title="Create an account"
+      description="Set up your profile next and see your ranked matches."
+      footer={
+        <>
+          Already have an account?{' '}
+          <Link to="/login" className="font-medium text-accent hover:text-accent-hover">
+            Log in
+          </Link>
+        </>
+      }
+    >
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <Field label="Email" htmlFor="email" error={errors.email}>
-          <input
-            id="email"
-            type="email"
-            autoComplete="email"
-            className={inputClass}
-            value={values.email}
-            onChange={(e) => update('email', e.target.value)}
-          />
+          {(p) => (
+            <Input
+              {...p}
+              type="email"
+              autoComplete="email"
+              value={values.email}
+              onChange={(e) => update('email', e.target.value)}
+            />
+          )}
         </Field>
-        <Field label="Password" htmlFor="password" error={errors.password}>
-          <input
-            id="password"
-            type="password"
-            autoComplete="new-password"
-            className={inputClass}
-            value={values.password}
-            onChange={(e) => update('password', e.target.value)}
-          />
-          <p className="text-sm text-content-muted">
-            At least 10 characters, with a letter and a number.
-          </p>
+        <Field
+          label="Password"
+          htmlFor="password"
+          hint="At least 10 characters, with a letter and a number."
+          error={errors.password}
+        >
+          {(p) => (
+            <PasswordInput
+              {...p}
+              autoComplete="new-password"
+              value={values.password}
+              onChange={(e) => update('password', e.target.value)}
+            />
+          )}
         </Field>
         <Field label="Display name" htmlFor="displayName" error={errors.displayName}>
-          <input
-            id="displayName"
-            autoComplete="nickname"
-            className={inputClass}
-            value={values.displayName}
-            onChange={(e) => update('displayName', e.target.value)}
-          />
+          {(p) => (
+            <Input
+              {...p}
+              autoComplete="nickname"
+              value={values.displayName}
+              onChange={(e) => update('displayName', e.target.value)}
+            />
+          )}
         </Field>
-        {formError && <p className="text-sm text-danger">{formError}</p>}
-        <button type="submit" disabled={submitting} className={primaryButtonClass}>
-          {submitting ? 'Creating account…' : 'Create account'}
-        </button>
+        {formError && <FormAlert tone="error">{formError}</FormAlert>}
+        <Button
+          type="submit"
+          variant="primary"
+          fullWidth
+          busy={submitting}
+          busyLabel="Creating account…"
+          className="mt-1"
+        >
+          Create account
+        </Button>
       </form>
-      <p className="mt-6 text-sm text-content-muted">
-        Already have an account?{' '}
-        <Link to="/login" className="text-accent hover:text-accent-hover">
-          Log in
-        </Link>
-      </p>
-    </main>
+    </AuthLayout>
   );
 }

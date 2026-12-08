@@ -1,17 +1,22 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createGroupSchema, GROUP_MAX_MEMBERS, GROUP_MIN_MEMBERS } from '@faze/shared';
 import { api, ApiError, messageOf } from '../lib/api.ts';
 import { toggle } from '../lib/list.ts';
 import type { Game, GroupDetail, Lookups } from '../lib/types.ts';
-import {
-  Field,
-  fieldErrors,
-  inputClass,
-  primaryButtonClass,
-  secondaryButtonClass,
-} from './Field.tsx';
+import { fieldErrors } from '../lib/form.ts';
 import { GameSearch } from './GameSearch.tsx';
+import {
+  Button,
+  Chip,
+  Dialog,
+  Field,
+  GameTile,
+  Icon,
+  Input,
+  Select,
+  Textarea,
+} from './ui/index.ts';
 
 const MEMBER_OPTIONS = Array.from(
   { length: GROUP_MAX_MEMBERS - GROUP_MIN_MEMBERS + 1 },
@@ -38,19 +43,72 @@ const EMPTY_FORM: Form = {
   platformIds: [],
 };
 
+/** Fields that have an error slot in the form; any other server error goes to the banner. */
+const FIELDS = new Set([
+  'gameId',
+  'title',
+  'description',
+  'regionId',
+  'languageId',
+  'maxMembers',
+  'platformIds',
+]);
+
 function idOrUndefined(value: string) {
   return value === '' ? undefined : Number(value);
 }
 
+function InlineError({ id, children }: { id?: string; children: string }) {
+  return (
+    <p id={id} className="flex items-start gap-1.5 text-sm text-danger">
+      <Icon name="alert" size={14} className="mt-0.5" />
+      <span>{children}</span>
+    </p>
+  );
+}
+
+/**
+ * "Create group" dialog. Mount it to open it; `onCancel` closes it. On
+ * success it navigates to the new group.
+ */
 export function CreateGroupForm({ lookups, onCancel }: { lookups: Lookups; onCancel: () => void }) {
   const navigate = useNavigate();
+  const formId = useId();
+  const gameErrorId = useId();
+  const platformErrorId = useId();
   const [form, setForm] = useState<Form>(EMPTY_FORM);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const submitButton = useRef<HTMLButtonElement>(null);
+  const formElement = useRef<HTMLFormElement>(null);
+  const changeButton = useRef<HTMLButtonElement>(null);
 
+  /** Updates fields and drops the errors shown for them (they no longer apply). */
   function change(patch: Partial<Form>) {
     setForm((f) => ({ ...f, ...patch }));
+    setErrors((current) => {
+      const stale = Object.keys(patch).map((key) => (key === 'game' ? 'gameId' : key));
+      if (!stale.some((key) => key in current)) return current;
+      return Object.fromEntries(Object.entries(current).filter(([key]) => !stale.includes(key)));
+    });
+  }
+
+  /** Focuses an element that the next render creates (the control that held focus is gone). */
+  function focusSoon(find: () => HTMLElement | null | undefined) {
+    requestAnimationFrame(() => find()?.focus());
+  }
+
+  /** Moves focus to the first field with an error (the game search for a missing game). */
+  function focusFirstError(gameMissing: boolean) {
+    requestAnimationFrame(() => {
+      const root = formElement.current;
+      if (!root) return;
+      const target = gameMissing
+        ? root.querySelector<HTMLElement>('input')
+        : root.querySelector<HTMLElement>('[aria-invalid="true"]');
+      target?.focus();
+    });
   }
 
   async function onSubmit(event: FormEvent) {
@@ -66,7 +124,9 @@ export function CreateGroupForm({ lookups, onCancel }: { lookups: Lookups; onCan
       platformIds: form.platformIds,
     });
     if (!parsed.success) {
-      setErrors(fieldErrors(parsed.error));
+      const found = fieldErrors(parsed.error);
+      setErrors(found);
+      focusFirstError('gameId' in found);
       return;
     }
     setErrors({});
@@ -75,134 +135,192 @@ export function CreateGroupForm({ lookups, onCancel }: { lookups: Lookups; onCan
       const group = await api<GroupDetail>('/groups', { method: 'POST', body: parsed.data });
       navigate(`/groups/${group.groupId}`);
     } catch (err) {
-      if (err instanceof ApiError && err.field) setErrors({ [err.field]: err.message });
+      const field =
+        err instanceof ApiError && err.field && FIELDS.has(err.field) ? err.field : null;
+      if (field) setErrors({ [field]: messageOf(err) });
       else setFormError(messageOf(err));
       setSubmitting(false);
+      // The disabled submit button dropped focus; give it to the failing field,
+      // or back to the button, so Escape and Tab keep working.
+      if (field) focusFirstError(field === 'gameId');
+      else requestAnimationFrame(() => submitButton.current?.focus());
     }
   }
 
   return (
-    <form
-      onSubmit={onSubmit}
-      noValidate
-      className="flex flex-col gap-4 rounded border border-subtle bg-surface-raised p-5"
+    <Dialog
+      open
+      onClose={onCancel}
+      size="lg"
+      title="Create a group"
+      description="Pick a game, describe the squad you want and who can join."
+      dismissible={!submitting}
+      footer={
+        <>
+          <Button variant="ghost" disabled={submitting} onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button
+            ref={submitButton}
+            type="submit"
+            form={formId}
+            variant="primary"
+            busy={submitting}
+            busyLabel="Creating…"
+          >
+            Create group
+          </Button>
+        </>
+      }
     >
-      <h2 className="text-xl font-semibold">Create a group</h2>
+      <form
+        ref={formElement}
+        id={formId}
+        onSubmit={onSubmit}
+        noValidate
+        className="flex flex-col gap-5"
+      >
+        <fieldset
+          className="flex min-w-0 flex-col gap-1.5"
+          aria-describedby={errors.gameId ? gameErrorId : undefined}
+        >
+          <legend className="mb-1.5 text-sm font-medium text-content-primary">Game</legend>
+          {form.game ? (
+            <div className="flex min-w-0 items-center gap-3 rounded-sm border border-strong bg-surface-sunken px-2.5 py-2">
+              <GameTile title={form.game.title} size="sm" />
+              <span className="min-w-0 flex-1 break-words font-medium">{form.game.title}</span>
+              <Button
+                ref={changeButton}
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  change({ game: null });
+                  focusSoon(() => formElement.current?.querySelector('input'));
+                }}
+              >
+                Change
+              </Button>
+            </div>
+          ) : (
+            <GameSearch
+              multiplayerOnly
+              pickLabel="Choose"
+              onPick={(game) => {
+                change({ game });
+                focusSoon(() => changeButton.current);
+              }}
+              isPicked={() => false}
+            />
+          )}
+          {errors.gameId ? <InlineError id={gameErrorId}>{errors.gameId}</InlineError> : null}
+        </fieldset>
 
-      <Field label="Game" error={errors.gameId}>
-        {form.game ? (
-          <div className="flex items-center justify-between rounded-sm border border-subtle px-3 py-2">
-            {form.game.title}
-            <button
-              type="button"
-              className={secondaryButtonClass}
-              onClick={() => change({ game: null })}
-            >
-              Change
-            </button>
-          </div>
-        ) : (
-          <GameSearch
-            multiplayerOnly
-            pickLabel="Choose"
-            onPick={(game) => change({ game })}
-            isPicked={() => false}
-          />
-        )}
-      </Field>
-
-      <Field label="Title" htmlFor="title" error={errors.title}>
-        <input
-          id="title"
-          className={inputClass}
-          value={form.title}
-          onChange={(e) => change({ title: e.target.value })}
-        />
-      </Field>
-
-      <Field label="Description (optional)" htmlFor="description" error={errors.description}>
-        <textarea
-          id="description"
-          rows={3}
-          className={inputClass}
-          value={form.description}
-          onChange={(e) => change({ description: e.target.value })}
-        />
-      </Field>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Field label="Region" htmlFor="create-region" error={errors.regionId}>
-          <select
-            id="create-region"
-            className={inputClass}
-            value={form.regionId}
-            onChange={(e) => change({ regionId: e.target.value })}
-          >
-            <option value="">Choose…</option>
-            {lookups.regions.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-          </select>
+        <Field label="Title" error={errors.title}>
+          {(p) => (
+            <Input {...p} value={form.title} onChange={(e) => change({ title: e.target.value })} />
+          )}
         </Field>
-        <Field label="Language" htmlFor="create-language" error={errors.languageId}>
-          <select
-            id="create-language"
-            className={inputClass}
-            value={form.languageId}
-            onChange={(e) => change({ languageId: e.target.value })}
-          >
-            <option value="">Choose…</option>
-            {lookups.languages.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Max members" htmlFor="create-max" error={errors.maxMembers}>
-          <select
-            id="create-max"
-            className={inputClass}
-            value={form.maxMembers}
-            onChange={(e) => change({ maxMembers: e.target.value })}
-          >
-            {MEMBER_OPTIONS.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </div>
 
-      <fieldset className="flex flex-col gap-1.5">
-        <legend className="mb-1.5 text-sm font-medium">Platforms</legend>
-        <div className="flex flex-wrap gap-4">
-          {lookups.platforms.map((p) => (
-            <label key={p.id} className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={form.platformIds.includes(p.id)}
-                onChange={() => change({ platformIds: toggle(form.platformIds, p.id) })}
-              />
-              {p.name}
-            </label>
-          ))}
+        <Field
+          label={
+            <>
+              Description <span className="font-normal text-content-faint">(optional)</span>
+            </>
+          }
+          error={errors.description}
+        >
+          {(p) => (
+            <Textarea
+              {...p}
+              rows={3}
+              value={form.description}
+              onChange={(e) => change({ description: e.target.value })}
+            />
+          )}
+        </Field>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <Field label="Region" error={errors.regionId}>
+            {(p) => (
+              <Select
+                {...p}
+                value={form.regionId}
+                onChange={(e) => change({ regionId: e.target.value })}
+              >
+                <option value="">Choose…</option>
+                {lookups.regions.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label="Language" error={errors.languageId}>
+            {(p) => (
+              <Select
+                {...p}
+                value={form.languageId}
+                onChange={(e) => change({ languageId: e.target.value })}
+              >
+                <option value="">Choose…</option>
+                {lookups.languages.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label="Max members" error={errors.maxMembers}>
+            {(p) => (
+              <Select
+                {...p}
+                className="tabular-nums"
+                value={form.maxMembers}
+                onChange={(e) => change({ maxMembers: e.target.value })}
+              >
+                {MEMBER_OPTIONS.map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
         </div>
-        {errors.platformIds && <p className="text-sm text-danger">{errors.platformIds}</p>}
-      </fieldset>
 
-      {formError && <p className="text-sm text-danger">{formError}</p>}
-      <div className="flex items-center gap-4">
-        <button type="submit" disabled={submitting} className={primaryButtonClass}>
-          {submitting ? 'Creating…' : 'Create group'}
-        </button>
-        <button type="button" className={secondaryButtonClass} onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
-    </form>
+        <fieldset
+          className="flex min-w-0 flex-col gap-1.5"
+          aria-describedby={errors.platformIds ? platformErrorId : undefined}
+        >
+          <legend className="mb-1.5 text-sm font-medium text-content-primary">Platforms</legend>
+          <div className="flex flex-wrap gap-2">
+            {lookups.platforms.map((p) => (
+              <Chip
+                key={p.id}
+                selected={form.platformIds.includes(p.id)}
+                onClick={() => change({ platformIds: toggle(form.platformIds, p.id) })}
+              >
+                {p.name}
+              </Chip>
+            ))}
+          </div>
+          {errors.platformIds ? (
+            <InlineError id={platformErrorId}>{errors.platformIds}</InlineError>
+          ) : null}
+        </fieldset>
+
+        {formError ? (
+          <p
+            role="alert"
+            className="flex items-start gap-2 rounded-sm border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-content-primary"
+          >
+            <Icon name="alert" size={16} className="mt-px text-danger" />
+            <span>{formError}</span>
+          </p>
+        ) : null}
+      </form>
+    </Dialog>
   );
 }
