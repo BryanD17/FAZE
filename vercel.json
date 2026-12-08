@@ -1,9 +1,21 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run build --workspace=@faze/shared && npm run build --workspace=@faze/client",
+  "installCommand": "npm ci --include=dev",
+  "buildCommand": "npm run build --workspace=@faze/shared && npm run build --workspace=@faze/server && npm run build --workspace=@faze/client",
   "outputDirectory": "client/dist",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "server/dist/**"
+    }
+  },
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://faze-api.onrender.com/api/:path*" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    {
+      "source": "/api/:path*",
+      "destination": "/api"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
   ]
 }
