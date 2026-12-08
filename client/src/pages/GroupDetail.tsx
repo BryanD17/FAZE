@@ -10,7 +10,7 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from '../components/Field.tsx';
-import { GameInitial, memberCountLabel } from '../components/GroupCard.tsx';
+import { GameTile, memberCountLabel } from '../components/GroupCard.tsx';
 import { ErrorNotice, Loading } from '../components/LoadState.tsx';
 import { ProfileModal } from '../components/ProfileModal.tsx';
 import { SessionsBox } from '../components/SessionsBox.tsx';
@@ -193,7 +193,12 @@ export function GroupDetail() {
       </Link>
 
       <div className="mt-4 flex gap-4">
-        <GameInitial title={group.gameTitle} size="h-20 w-20" />
+        <GameTile
+          title={group.gameTitle}
+          steamAppId={group.gameSteamAppId}
+          coverUrl={group.gameCoverUrl}
+          size="h-20 w-20 text-3xl"
+        />
         <div className="flex min-w-0 flex-col gap-1">
           <p className="text-sm text-content-muted">{group.gameTitle}</p>
           <h1 className="break-words text-2xl font-semibold sm:text-3xl">{group.title}</h1>

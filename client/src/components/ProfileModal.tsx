@@ -4,13 +4,15 @@ import type { ConnectionProvider } from '@faze/shared';
 
 import { api } from '../lib/api.ts';
 import type { Lookups } from '../lib/types.ts';
-import { GameInitial } from './GroupCard.tsx';
+import { GameTile } from './GroupCard.tsx';
 import { ErrorNotice, Loading } from './LoadState.tsx';
 import { ProfileCard, Tabs, type DisplayProfile } from './ProfileCard.tsx';
 
 type PublicGame = {
   id: number;
   title: string;
+  coverUrl: string | null;
+  steamAppId: number | null;
   selfRank: string | null;
   hoursPlayed: number | null;
   goal: string;
@@ -32,7 +34,12 @@ export type PublicProfile = {
   tags: string[];
   connections: { provider: ConnectionProvider; handle: string }[];
   games: PublicGame[];
-  groupsInCommon: { groupId: number; title: string; gameTitle: string }[];
+  groupsInCommon: {
+    groupId: number;
+    title: string;
+    gameTitle: string;
+    gameSteamAppId: number | null;
+  }[];
 };
 
 const GOALS: Record<string, string> = {
@@ -61,7 +68,13 @@ export function toDisplay(p: PublicProfile, lookups: Lookups | null): DisplayPro
     tags: p.tags.map((s) => name(lookups?.tags, s)),
     micAvailable: p.micAvailable,
     mainGame: main
-      ? { title: main.title, selfRank: main.selfRank, hoursPlayed: main.hoursPlayed }
+      ? {
+          title: main.title,
+          steamAppId: main.steamAppId,
+          coverUrl: main.coverUrl,
+          selfRank: main.selfRank,
+          hoursPlayed: main.hoursPlayed,
+        }
       : null,
     connections: p.connections,
   };
@@ -182,7 +195,12 @@ export function ProfileModal({
                           key={g.id}
                           className="flex items-center gap-3 rounded border border-subtle bg-surface-raised p-3"
                         >
-                          <GameInitial title={g.title} size="h-12 w-12" />
+                          <GameTile
+                            title={g.title}
+                            steamAppId={g.steamAppId}
+                            coverUrl={g.coverUrl}
+                            size="h-12 w-12 text-xl"
+                          />
                           <div className="min-w-0 flex-1">
                             <p className="break-words font-semibold">
                               {g.title}
@@ -219,7 +237,11 @@ export function ProfileModal({
                           onClick={() => dialog.current?.close()}
                           className="flex items-center gap-3 rounded border border-subtle bg-surface-raised p-3 hover:bg-surface-overlay"
                         >
-                          <GameInitial title={g.gameTitle} size="h-12 w-12" />
+                          <GameTile
+                            title={g.gameTitle}
+                            steamAppId={g.gameSteamAppId}
+                            size="h-12 w-12 text-xl"
+                          />
                           <div className="min-w-0">
                             <p className="text-sm text-content-muted">{g.gameTitle}</p>
                             <p className="break-words font-semibold">{g.title}</p>

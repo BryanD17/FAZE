@@ -3,6 +3,7 @@ import type { ConnectionProvider } from '@faze/shared';
 
 import { DEFAULT_ACCENT, DEFAULT_BANNER, PROVIDERS } from '../lib/connections.ts';
 import { formatLongDate } from '../lib/format.ts';
+import { GameTile } from './GroupCard.tsx';
 
 export type DisplayConnection = { provider: ConnectionProvider; handle: string };
 
@@ -19,7 +20,13 @@ export type DisplayProfile = {
   platforms: string[];
   tags: string[];
   micAvailable: boolean;
-  mainGame: { title: string; selfRank: string | null; hoursPlayed: number | null } | null;
+  mainGame: {
+    title: string;
+    steamAppId: number | null;
+    coverUrl: string | null;
+    selfRank: string | null;
+    hoursPlayed: number | null;
+  } | null;
   connections: DisplayConnection[];
 };
 
@@ -223,22 +230,30 @@ export function ProfileCard({
           )}
           {profile.mainGame && (
             <CardSection title="Main game">
-              <p className="break-words">
-                {profile.mainGame.title}
-                {(profile.mainGame.selfRank || profile.mainGame.hoursPlayed !== null) && (
-                  <span className="text-sm text-content-muted">
-                    {' · '}
-                    {[
-                      profile.mainGame.selfRank,
-                      profile.mainGame.hoursPlayed !== null
-                        ? `${profile.mainGame.hoursPlayed.toLocaleString()} h`
-                        : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </span>
-                )}
-              </p>
+              <div className="flex items-center gap-3">
+                <GameTile
+                  title={profile.mainGame.title}
+                  steamAppId={profile.mainGame.steamAppId}
+                  coverUrl={profile.mainGame.coverUrl}
+                  size="h-10 w-10 text-lg"
+                />
+                <p className="min-w-0 break-words">
+                  {profile.mainGame.title}
+                  {(profile.mainGame.selfRank || profile.mainGame.hoursPlayed !== null) && (
+                    <span className="text-sm text-content-muted">
+                      {' · '}
+                      {[
+                        profile.mainGame.selfRank,
+                        profile.mainGame.hoursPlayed !== null
+                          ? `${profile.mainGame.hoursPlayed.toLocaleString()} h`
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  )}
+                </p>
+              </div>
             </CardSection>
           )}
           {profile.memberSince && (

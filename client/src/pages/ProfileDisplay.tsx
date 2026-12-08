@@ -42,6 +42,8 @@ type Me = {
 type MyGame = {
   id: number;
   title: string;
+  coverUrl: string | null;
+  steamAppId: number | null;
   selfRank: string | null;
   hoursPlayed: number | null;
   isPrimary: boolean;
@@ -438,7 +440,13 @@ export function ProfileDisplay({ active }: { active: boolean }) {
     tags: lookups.tags.filter((t) => me.tags.includes(t.slug)).map((t) => t.name),
     micAvailable: form.micAvailable,
     mainGame: mainGame
-      ? { title: mainGame.title, selfRank: mainGame.selfRank, hoursPlayed: mainGame.hoursPlayed }
+      ? {
+          title: mainGame.title,
+          steamAppId: mainGame.steamAppId,
+          coverUrl: mainGame.coverUrl,
+          selfRank: mainGame.selfRank,
+          hoursPlayed: mainGame.hoursPlayed,
+        }
       : null,
     connections: form.connections.filter((c) => c.handle.trim() !== ''),
   };
