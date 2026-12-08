@@ -10,6 +10,10 @@ export interface ProfileRow {
   displayName: string;
   bio: string | null;
   avatarUrl: string | null;
+  bannerColor: string | null;
+  accentColor: string | null;
+  pronouns: string | null;
+  memberSince: string;
   birthYear: number | null;
   regionId: number | null;
   regionCode: string | null;
@@ -29,6 +33,10 @@ interface ProfileRecord extends RowDataPacket {
   display_name: string;
   bio: string | null;
   avatar_url: string | null;
+  banner_color: string | null;
+  accent_color: string | null;
+  pronouns: string | null;
+  member_since: Date;
   birth_year: number | null;
   region_id: number | null;
   region_code: string | null;
@@ -51,6 +59,10 @@ function mapProfile(r: ProfileRecord): ProfileRow {
     displayName: r.display_name,
     bio: r.bio,
     avatarUrl: r.avatar_url,
+    bannerColor: r.banner_color,
+    accentColor: r.accent_color,
+    pronouns: r.pronouns,
+    memberSince: new Date(r.member_since).toISOString(),
     birthYear: r.birth_year,
     regionId: r.region_id,
     regionCode: r.region_code,
@@ -66,11 +78,14 @@ function mapProfile(r: ProfileRecord): ProfileRow {
 
 export async function getProfile(userId: number, db: Db = pool): Promise<ProfileRow | null> {
   const [rows] = await db.query<ProfileRecord[]>(
-    `SELECT user_id, email, account_status, display_name, bio, avatar_url,
-            birth_year, region_id, region_code, language_id, language_code,
-            timezone, mic_available, platform_slugs, tag_slugs, primary_game_id
-       FROM v_user_profile_full
-      WHERE user_id = :userId`,
+    `SELECT v.user_id, v.email, v.account_status, v.display_name, v.bio, v.avatar_url,
+            p.banner_color, p.accent_color, p.pronouns, u.created_at AS member_since,
+            v.birth_year, v.region_id, v.region_code, v.language_id, v.language_code,
+            v.timezone, v.mic_available, v.platform_slugs, v.tag_slugs, v.primary_game_id
+       FROM v_user_profile_full v
+       JOIN profile p ON p.user_id = v.user_id
+       JOIN user u ON u.user_id = v.user_id
+      WHERE v.user_id = :userId`,
     { userId },
   );
 
@@ -82,11 +97,14 @@ export async function getProfileByDisplayName(
   db: Db = pool,
 ): Promise<ProfileRow | null> {
   const [rows] = await db.query<ProfileRecord[]>(
-    `SELECT user_id, email, account_status, display_name, bio, avatar_url,
-            birth_year, region_id, region_code, language_id, language_code,
-            timezone, mic_available, platform_slugs, tag_slugs, primary_game_id
-       FROM v_user_profile_full
-      WHERE display_name = :displayName`,
+    `SELECT v.user_id, v.email, v.account_status, v.display_name, v.bio, v.avatar_url,
+            p.banner_color, p.accent_color, p.pronouns, u.created_at AS member_since,
+            v.birth_year, v.region_id, v.region_code, v.language_id, v.language_code,
+            v.timezone, v.mic_available, v.platform_slugs, v.tag_slugs, v.primary_game_id
+       FROM v_user_profile_full v
+       JOIN profile p ON p.user_id = v.user_id
+       JOIN user u ON u.user_id = v.user_id
+      WHERE v.display_name = :displayName`,
     { displayName },
   );
 
@@ -102,6 +120,9 @@ export async function patchProfile(
     displayName: 'display_name',
     bio: 'bio',
     avatarUrl: 'avatar_url',
+    bannerColor: 'banner_color',
+    accentColor: 'accent_color',
+    pronouns: 'pronouns',
     birthYear: 'birth_year',
     regionId: 'region_id',
     languageId: 'language_id',
@@ -392,4 +413,69 @@ export async function deleteUserGame(
   );
 
   return result.affectedRows;
+}
+
+export interface ConnectionRow {
+  provider: string;
+  handle: string;
+}
+
+export async function getConnections(userId: number, db: Db = pool): Promise<ConnectionRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT provider, handle
+       FROM profile_connection
+      WHERE user_id = :userId
+      ORDER BY FIELD(provider, 'steam','discord','riot','battlenet','epic','xbox','playstation','twitch')`,
+    { userId },
+  );
+
+  return rows.map((r) => ({ provider: r.provider as string, handle: r.handle as string }));
+}
+
+/** Replaces the player's whole list of connections; run inside a transaction. */
+export async function replaceConnections(
+  userId: number,
+  connections: ConnectionRow[],
+  conn: PoolConnection,
+): Promise<void> {
+  await conn.query('DELETE FROM profile_connection WHERE user_id = :userId', { userId });
+
+  for (const c of connections) {
+    await conn.query(
+      `INSERT INTO profile_connection (user_id, provider, handle)
+       VALUES (:userId, :provider, :handle)`,
+      { userId, provider: c.provider, handle: c.handle },
+    );
+  }
+}
+
+export interface CommonGroupRow {
+  groupId: number;
+  title: string;
+  gameTitle: string;
+}
+
+/** Active groups both players are members of (FAZE's "mutual servers"). */
+export async function groupsInCommon(
+  viewerId: number,
+  otherId: number,
+  db: Db = pool,
+): Promise<CommonGroupRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT g.group_id, g.title, gm.title AS game_title
+       FROM group_member a
+       JOIN group_member b
+         ON b.group_id = a.group_id AND b.user_id = :otherId AND b.state = 'active'
+       JOIN lfg_group g ON g.group_id = a.group_id AND g.status <> 'archived'
+       JOIN game gm ON gm.game_id = g.game_id
+      WHERE a.user_id = :viewerId AND a.state = 'active'
+      ORDER BY g.title`,
+    { viewerId, otherId },
+  );
+
+  return rows.map((r) => ({
+    groupId: r.group_id as number,
+    title: r.title as string,
+    gameTitle: r.game_title as string,
+  }));
 }

@@ -287,3 +287,67 @@ describe('profile API', () => {
     await pool.query('DELETE FROM game WHERE game_id = ?', [game.insertId]);
   });
 });
+
+describe('profile display', () => {
+  it('saves colours, pronouns and connections together and shows them publicly', async () => {
+    const saved = await request(app)
+      .patch('/api/profile/me')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({
+        bannerColor: '#3fbf7f',
+        accentColor: '#A996FF',
+        pronouns: 'they/them',
+        connections: [
+          { provider: 'steam', handle: '76561198000000000' },
+          { provider: 'riot', handle: 'Night Owl#EUW' },
+        ],
+      })
+      .expect(200);
+
+    expect(saved.body.bannerColor).toBe('#3FBF7F');
+    expect(saved.body.pronouns).toBe('they/them');
+    expect(saved.body.connections).toEqual([
+      { provider: 'steam', handle: '76561198000000000' },
+      { provider: 'riot', handle: 'Night Owl#EUW' },
+    ]);
+
+    const visitor = await request(app)
+      .get('/api/profile/ProfileTest')
+      .set('Authorization', `Bearer ${otherAccessToken}`)
+      .expect(200);
+
+    expect(visitor.body.accentColor).toBe('#A996FF');
+    expect(visitor.body.connections).toHaveLength(2);
+    expect(visitor.body.groupsInCommon).toEqual([]);
+    expect(typeof visitor.body.memberSince).toBe('string');
+    expect(visitor.body.email).toBeUndefined();
+
+    // Sending the list again replaces it, it does not add to it.
+    const replaced = await request(app)
+      .patch('/api/profile/me')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ connections: [] })
+      .expect(200);
+
+    expect(replaced.body.connections).toEqual([]);
+  });
+
+  it('rejects a colour that is not #RRGGBB and a service listed twice', async () => {
+    await request(app)
+      .patch('/api/profile/me')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ bannerColor: 'red' })
+      .expect(400);
+
+    await request(app)
+      .patch('/api/profile/me')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({
+        connections: [
+          { provider: 'steam', handle: 'a' },
+          { provider: 'steam', handle: 'b' },
+        ],
+      })
+      .expect(400);
+  });
+});

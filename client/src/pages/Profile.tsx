@@ -8,7 +8,10 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from '../components/Field.tsx';
+import { useSearchParams } from 'react-router-dom';
 import { AvailabilityGrid } from '../components/AvailabilityGrid.tsx';
+import { Tabs } from '../components/ProfileCard.tsx';
+import { ProfileDisplay } from './ProfileDisplay.tsx';
 import { GameSearch } from '../components/GameSearch.tsx';
 import { ErrorNotice, Loading } from '../components/LoadState.tsx';
 import { api, ApiError, messageOf } from '../lib/api.ts';
@@ -53,7 +56,7 @@ const TIMEZONES = [
 const MAX_TAGS = 5;
 const FIELDS = ['displayName', 'regionId', 'timezone', 'platformIds', 'tagIds', 'availability'];
 
-export function Profile() {
+function ProfileMatching() {
   const [lookups, setLookups] = useState<Lookups | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [games, setGames] = useState<Game[]>([]);
@@ -397,10 +400,52 @@ function Section({ title, note, children }: { title: string; note?: string; chil
 }
 
 function Shell({ children }: { children: ReactNode }) {
+  return <div className="max-w-2xl">{children}</div>;
+}
+
+type ProfileTab = 'matching' | 'display';
+
+/**
+ * Two tabs: what the match score uses, and how other players see you. Both
+ * stay mounted, so unsaved edits on one survive a look at the other.
+ */
+export function Profile() {
+  const [params, setParams] = useSearchParams();
+  const tab: ProfileTab = params.get('tab') === 'display' ? 'display' : 'matching';
+  const setTab = (next: ProfileTab) =>
+    setParams(next === 'display' ? { tab: 'display' } : {}, { replace: true });
+
   return (
-    <main className="mx-auto max-w-2xl px-4 pt-10">
+    <main className="mx-auto max-w-5xl px-4 pt-10">
       <h1 className="mb-6 text-3xl font-semibold">Your profile</h1>
-      {children}
+      <Tabs
+        label="Profile sections"
+        idPrefix="profile"
+        active={tab}
+        onChange={setTab}
+        tabs={[
+          { id: 'matching', label: 'Matching' },
+          { id: 'display', label: 'Display' },
+        ]}
+      />
+      <div
+        role="tabpanel"
+        id="profile-panel-matching"
+        aria-labelledby="profile-tab-matching"
+        hidden={tab !== 'matching'}
+        className="pt-8"
+      >
+        <ProfileMatching />
+      </div>
+      <div
+        role="tabpanel"
+        id="profile-panel-display"
+        aria-labelledby="profile-tab-display"
+        hidden={tab !== 'display'}
+        className="pt-8"
+      >
+        <ProfileDisplay active={tab === 'display'} />
+      </div>
     </main>
   );
 }

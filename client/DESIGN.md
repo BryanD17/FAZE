@@ -240,6 +240,18 @@ A group card plus the score line: "**94 / 100** · Same game, same region, 8 h i
 ### Availability Grid
 A week-by-hour grid (Monday to Sunday) inside a Raised Navy scroll box with a sticky day header. Empty cells are Midnight Navy with a Hairline border and turn Overlay Navy on hover; selected hours are Signal Violet with a Violet Glow border. Cells work with click, drag, arrow keys and Space, and each has a spoken label.
 
+### Tabs
+An underline tab row on a Hairline bottom border: the active tab is Pale Ink with a 2px Signal Violet underline; the others are Muted Ink. Real `role="tab"` buttons with arrow-key movement. Used for Profile (Matching / Display) and inside the profile modal.
+
+### Profile Card
+The one place a player's own colours appear. A 112px banner in the player's banner colour, a 96px avatar that overlaps it by half with a 3px ring in their accent colour and a Raised Navy band between ring and picture, then name, pronouns · region, chips, and stacked sections (About me, Main game, Member since, Connections) under a Hairline rule. Players pick from eight named banner presets and eight named accent presets (each swatch has a spoken name), or type a hex code; the presets are tuned to sit behind white text on navy. Player colours never become UI colours: buttons, links and focus rings stay Signal Violet and Violet Glow.
+
+### Connection Row
+A 32px square tile in the service's own brand colour with a two-letter mark and a faint inset white ring (so dark brand colours like Steam's still show on navy), the service name in Faint Ink above the handle. Services with a public page link out with an arrow and "opens in a new tab" for screen readers; the rest get a Copy button. Handles are typed by the player and never verified, so nothing calls them "verified".
+
+### Profile Modal
+A native `<dialog>` (focus trap, Escape, focus return), Midnight Navy with a blurred Midnight Navy backdrop, never black. Profile Card on the left (22rem), tabs for Games and Groups in common on the right; stacks into one column on phones. Opened from member names in a group.
+
 ## Do's and Don'ts
 
 ### Do:

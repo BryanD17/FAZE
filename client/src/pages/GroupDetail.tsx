@@ -12,6 +12,7 @@ import {
 } from '../components/Field.tsx';
 import { GameInitial, memberCountLabel } from '../components/GroupCard.tsx';
 import { ErrorNotice, Loading } from '../components/LoadState.tsx';
+import { ProfileModal } from '../components/ProfileModal.tsx';
 import { SessionsBox } from '../components/SessionsBox.tsx';
 import { api, ApiError, messageOf } from '../lib/api.ts';
 import { formatDate } from '../lib/format.ts';
@@ -91,6 +92,7 @@ export function GroupDetail() {
   // Leaving and closing cannot be undone, so each asks once before it acts.
   const [confirming, setConfirming] = useState<'leave' | 'close' | null>(null);
   const [joined, setJoined] = useState(false);
+  const [viewing, setViewing] = useState<string | null>(null);
   const joinedNotice = useRef<HTMLParagraphElement>(null);
   // The match the player clicked on, if they came from Matches: keeps the "why" in view.
   const match = (useLocation().state as { match?: MatchCard } | null)?.match;
@@ -364,7 +366,14 @@ export function GroupDetail() {
               className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-sm border border-subtle bg-surface-raised px-3 py-2"
             >
               <span className="min-w-0 break-words">
-                {member.displayName}
+                <button
+                  type="button"
+                  onClick={() => setViewing(member.displayName)}
+                  aria-haspopup="dialog"
+                  className="min-h-8 rounded-sm text-left font-medium underline decoration-subtle underline-offset-4 hover:decoration-accent"
+                >
+                  {member.displayName}
+                </button>
                 {member.role !== 'member' && (
                   <span className="ml-2 text-sm text-content-muted">({member.role})</span>
                 )}
@@ -381,6 +390,7 @@ export function GroupDetail() {
         <SessionsBox groupId={group.groupId} members={group.members} isOwner={isOwner} />
       )}
       {isMember && <ChatBox groupId={group.groupId} />}
+      {viewing && <ProfileModal displayName={viewing} onClose={() => setViewing(null)} />}
     </main>
   );
 }
