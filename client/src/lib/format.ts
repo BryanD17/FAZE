@@ -28,3 +28,10 @@ export function formatMessageTime(iso: string, now = new Date()) {
     ? timeFormat.format(date)
     : `${dateFormat.format(date)}, ${timeFormat.format(date)}`;
 }
+
+const longDateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+
+/** "8 Dec 2026": for member-since dates. */
+export function formatLongDate(iso: string) {
+  return longDateFormat.format(new Date(iso));
+}
